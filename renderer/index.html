@@ -1,0 +1,647 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Anty Proxy — Evolution</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <!-- TELA DE INICIALIZAÇÃO -->
+  <div id="bootSplash" class="boot-splash">
+    <img src="../icon.ico" alt="Anty Proxy" class="boot-logo" />
+    <div class="boot-brand">ANTY PROXY // EVOLUTION</div>
+    <div id="bootStatus" class="boot-status">INICIALIZANDO NÚCLEO...</div>
+    <div class="boot-progress">
+      <div id="bootProgressBar" class="boot-progress-bar"></div>
+    </div>
+  </div>
+
+  <!-- BARRA SUPERIOR -->
+  <header class="topbar">
+    <div class="topbar-left">
+      <button id="btnToggleSidebar" type="button" class="icon-btn" title="Menu">
+        <img src="../icons/menu.svg" alt="Menu" class="svg-icon" />
+      </button>
+      <div class="brand-wrap">
+        <img src="../icon.ico" alt="Logo" class="topbar-logo" />
+        <span class="brand-title">ANTY PROXY</span>
+        <span class="brand-badge">EVOLUTION</span>
+        <span id="sessionBadge" class="status-pill">OFFLINE</span>
+      </div>
+    </div>
+
+    <div class="topbar-center">
+      <div id="runningIndicator" class="running-pill hidden">
+        <span class="dot-live"></span>
+        <span id="runningCountText">0 ativos</span>
+      </div>
+    </div>
+
+    <div class="topbar-right">
+      <button id="btnLangToggle" type="button" class="lang-btn" title="Alternar Idioma / Switch Language">
+        PT-BR / EN
+      </button>
+      <button id="btnMin" type="button" title="Minimizar">—</button>
+      <button id="btnMax" type="button" title="Maximizar">□</button>
+      <button id="btnClose" type="button" class="btn-close-win" title="Fechar">✕</button>
+    </div>
+  </header>
+
+  <!-- TELA DE AUTENTICAÇÃO -->
+  <section id="authView" class="auth-view">
+    <div class="auth-glow"></div>
+    <div class="auth-card">
+      <div class="auth-chip">
+        <img src="../icon.ico" alt="" class="chip-ico" />
+        <span>ANTY PROXY EVOLUTION</span>
+      </div>
+      <h1 data-i18n="login_title">Acesso ao Sistema</h1>
+      <p class="auth-desc" data-i18n="login_sub">
+        Gerencie perfis isolados, múltiplos navegadores, VPN/Proxy, licenças e assistente local.
+      </p>
+
+      <div class="auth-tabs">
+        <button id="tabLogin" type="button" class="auth-tab active" data-i18n="tab_login">Entrar</button>
+        <button id="tabRegister" type="button" class="auth-tab" data-i18n="tab_register">Criar Conta</button>
+      </div>
+
+      <div id="authFeedback" class="alert-box hidden"></div>
+
+      <form id="authForm" class="stack-form">
+        <div class="field">
+          <label for="authUsername">Usuário</label>
+          <input id="authUsername" type="text" placeholder="Digite seu usuário" required />
+        </div>
+        <div class="field">
+          <label for="authPassword">Senha</label>
+          <input id="authPassword" type="password" placeholder="Digite sua senha" required />
+        </div>
+        <button id="authSubmitBtn" type="submit" class="btn-red full" data-i18n="btn_login">
+          Conectar ao Painel
+        </button>
+      </form>
+    </div>
+  </section>
+
+  <!-- SHELL PRINCIPAL -->
+  <main id="appShell" class="app-shell hidden">
+    <div id="sidebarBackdrop" class="sidebar-backdrop hidden"></div>
+
+    <aside id="sidebar" class="sidebar">
+      <div class="user-card">
+        <div class="user-card-row">
+          <div class="user-ico-box">
+            <img src="../icons/user.svg" alt="Usuário" class="svg-icon" />
+          </div>
+          <div class="user-info">
+            <div id="sidebarUsername" class="user-name">Usuário</div>
+            <div id="sidebarPlan" class="user-plan">Plano Teste</div>
+          </div>
+        </div>
+        <div id="sidebarUsage" class="user-usage">0 / 5 perfis • 0/1 abertos</div>
+      </div>
+
+      <nav class="nav-menu">
+        <button type="button" class="nav-item active" data-page="profiles">
+          <img src="../icons/perfil.svg" alt="" class="svg-icon" />
+          <span data-i18n="nav_profiles">Perfis</span>
+        </button>
+        <button type="button" class="nav-item" data-page="network">
+          <img src="../icons/shild_check.svg" alt="" class="svg-icon" />
+          <span data-i18n="nav_network">VPN &amp; Proxy</span>
+        </button>
+        <button type="button" class="nav-item" data-page="plans">
+          <img src="../icons/discord.svg" alt="" class="svg-icon" />
+          <span data-i18n="nav_plans">Planos &amp; KEY</span>
+        </button>
+        <!-- Visível e permitido apenas para harry / 2305 -->
+        <button id="navAdminBtn" type="button" class="nav-item hidden" data-page="admin">
+          <img src="../icons/suporte.svg" alt="" class="svg-icon" />
+          <span data-i18n="nav_admin">Administração</span>
+        </button>
+        <button type="button" class="nav-item" data-page="ollama">
+          <img src="../icons/play.svg" alt="" class="svg-icon" />
+          <span data-i18n="nav_ollama">Assistente IA</span>
+        </button>
+        <button type="button" class="nav-item" data-page="translate">
+          <img src="../icons/files.svg" alt="" class="svg-icon" />
+          <span data-i18n="nav_translate">Tradutor</span>
+        </button>
+        <button type="button" class="nav-item" data-page="tools">
+          <img src="../icons/recarregar.svg" alt="" class="svg-icon" />
+          <span data-i18n="nav_tools">Ferramentas</span>
+        </button>
+        <button type="button" class="nav-item" data-page="about">
+          <img src="../icons/instagram.svg" alt="" class="svg-icon" />
+          <span data-i18n="nav_about">Sobre o Desenvolvedor</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-bottom">
+        <button id="btnLogout" type="button" class="btn-dark full">
+          <img src="../icons/sair.svg" alt="" class="svg-icon xs" />
+          <span data-i18n="btn_logout">Sair da Conta</span>
+        </button>
+      </div>
+    </aside>
+
+    <section class="main-content">
+      <div id="globalFeedback" class="alert-box hidden"></div>
+
+      <!-- PÁGINA 1: PERFIS & NAVEGADORES -->
+      <div id="page-profiles" class="page active">
+        <div class="page-head">
+          <div>
+            <h2 data-i18n="profiles_title">Perfis &amp; Navegadores</h2>
+            <p class="subtext" data-i18n="profiles_sub">
+              Sessões isoladas por perfil, detecção automática no Windows e identificação visual na janela.
+            </p>
+          </div>
+          <div class="head-actions">
+            <input id="profileSearch" type="text" class="search-box" placeholder="Buscar perfil, navegador ou proxy..." />
+            <button id="btnCloseAll" type="button" class="btn-outline-red hidden" data-i18n="btn_close_all">
+              Fechar Todos
+            </button>
+            <button id="btnOpenNewProfile" type="button" class="btn-red" data-i18n="btn_new_profile">
+              + Novo Perfil
+            </button>
+          </div>
+        </div>
+
+        <div id="profileEditorPanel" class="surface-card red-border hidden">
+          <div class="editor-top">
+            <div class="editor-title-group">
+              <img id="editorBrandImg" src="../icons/chrome.svg" alt="" class="editor-brand-ico" />
+              <div>
+                <h3 id="profileEditorTitle">Novo Perfil</h3>
+                <span id="editorBrandLabel" class="subtext">Navegador / Plataforma</span>
+              </div>
+            </div>
+            <select id="profBrandSelect" class="select-sm">
+              <option value="auto">Auto-Detectar</option>
+              <option value="chrome.svg">Google Chrome</option>
+              <option value="firefox.svg">Mozilla Firefox</option>
+              <option value="edge.svg">Microsoft Edge</option>
+              <option value="brave.svg">Brave</option>
+              <option value="opera.svg">Opera</option>
+              <option value="operagx.svg">Opera GX</option>
+              <option value="tor.svg">Tor Browser</option>
+              <option value="google.svg">Google</option>
+              <option value="facebook.svg">Facebook</option>
+              <option value="instagram.svg">Instagram</option>
+              <option value="tiktok.svg">TikTok</option>
+              <option value="discord.svg">Discord</option>
+              <option value="whatsapp.svg">WhatsApp</option>
+              <option value="github.svg">GitHub</option>
+              <option value="netflix.svg">Netflix</option>
+            </select>
+          </div>
+
+          <form id="profileForm" class="form-grid">
+            <input id="profId" type="hidden" />
+
+            <div class="field">
+              <label for="profName">Nome do Perfil</label>
+              <input id="profName" type="text" placeholder="Ex: HARRY WORK" required />
+            </div>
+
+            <div class="field">
+              <label for="profBrowserSelect">Navegador Detectado</label>
+              <select id="profBrowserSelect"></select>
+            </div>
+
+            <div class="field full-col">
+              <label for="profExecutablePath">Caminho do Executável (.exe)</label>
+              <div class="input-group">
+                <input id="profExecutablePath" type="text" placeholder="Detecção automática ou escolha manualmente..." />
+                <button id="btnPickBrowserExe" type="button" class="btn-dark">Escolher .exe</button>
+              </div>
+            </div>
+
+            <div class="field">
+              <label for="profStartUrl">URL Inicial</label>
+              <input id="profStartUrl" type="text" placeholder="https://whoer.net" />
+            </div>
+
+            <div class="field">
+              <label for="profProxy">Proxy / VPN</label>
+              <div class="input-group">
+                <input id="profProxy" type="text" placeholder="http://ip:porta ou socks5://ip:porta" />
+                <select id="profSavedNodeSelect" class="select-sm">
+                  <option value="">Nós Salvos...</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="field">
+              <label for="profTimezone">Timezone</label>
+              <input id="profTimezone" type="text" value="America/Sao_Paulo" />
+            </div>
+
+            <div class="field">
+              <label for="profLocale">Idioma / Locale</label>
+              <input id="profLocale" type="text" value="pt-BR" />
+            </div>
+
+            <div class="field">
+              <label for="profWidth">Largura da Janela (px)</label>
+              <input id="profWidth" type="number" value="1440" min="640" max="3840" />
+            </div>
+
+            <div class="field">
+              <label for="profHeight">Altura da Janela (px)</label>
+              <input id="profHeight" type="number" value="900" min="480" max="2160" />
+            </div>
+
+            <div class="field">
+              <label for="profWebrtc">WebRTC</label>
+              <select id="profWebrtc">
+                <option value="block_udp">Bloquear Vazamento UDP</option>
+                <option value="allow">Padrão</option>
+              </select>
+            </div>
+
+            <div class="field">
+              <label for="profUserAgent">User-Agent (opcional)</label>
+              <input id="profUserAgent" type="text" placeholder="Opcional" />
+            </div>
+
+            <div class="field full-col">
+              <label for="profNotes">Anotações</label>
+              <input id="profNotes" type="text" placeholder="Observações deste perfil" />
+            </div>
+
+            <div class="field full-col">
+              <label for="profCookies">Cookies (JSON opcional)</label>
+              <textarea id="profCookies" rows="2" placeholder='[{"name":"...","value":"...","domain":".exemplo.com"}]'></textarea>
+            </div>
+
+            <div class="field full-col checks">
+              <label><input id="profIgnoreHttps" type="checkbox" /> Ignorar erros SSL/HTTPS</label>
+              <label><input id="profCanvasNoise" type="checkbox" checked /> Ruído Anti-Canvas</label>
+            </div>
+
+            <div class="form-actions full-col">
+              <button type="submit" class="btn-red">Salvar Perfil</button>
+              <button id="btnCancelProfile" type="button" class="btn-dark">Cancelar</button>
+            </div>
+          </form>
+        </div>
+
+        <div id="profilesGrid" class="cards-grid"></div>
+      </div>
+
+      <!-- PÁGINA 2: VPN & PROXY -->
+      <div id="page-network" class="page">
+        <div class="page-head">
+          <div>
+            <h2>VPN &amp; Proxy</h2>
+            <p class="subtext">Nós gratuitos integrados, proxies/VPNs externos e teste de latência TCP.</p>
+          </div>
+          <button id="btnRefreshFreeNodes" type="button" class="btn-dark">Atualizar Pool Grátis</button>
+        </div>
+
+        <div class="two-grid">
+          <div class="surface-card red-border">
+            <h3>Adicionar VPN / Proxy Externo</h3>
+            <form id="externalNodeForm" class="form-grid">
+              <div class="field">
+                <label for="extNodeLabel">Nome</label>
+                <input id="extNodeLabel" type="text" placeholder="Ex: Proxy BR #01" required />
+              </div>
+              <div class="field">
+                <label for="extNodeType">Tipo</label>
+                <select id="extNodeType">
+                  <option value="PROXY">PROXY</option>
+                  <option value="VPN">VPN</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="extNodeProto">Protocolo</label>
+                <select id="extNodeProto">
+                  <option value="http">HTTP</option>
+                  <option value="https">HTTPS</option>
+                  <option value="socks5">SOCKS5</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="extNodeCountry">País/Região</label>
+                <input id="extNodeCountry" type="text" value="BR" maxlength="6" />
+              </div>
+              <div class="field">
+                <label for="extNodeHost">Host / IP</label>
+                <input id="extNodeHost" type="text" placeholder="127.0.0.1" required />
+              </div>
+              <div class="field">
+                <label for="extNodePort">Porta</label>
+                <input id="extNodePort" type="number" placeholder="1080" min="1" max="65535" required />
+              </div>
+              <div class="field">
+                <label for="extNodeUser">Usuário (opcional)</label>
+                <input id="extNodeUser" type="text" />
+              </div>
+              <div class="field">
+                <label for="extNodePass">Senha (opcional)</label>
+                <input id="extNodePass" type="password" />
+              </div>
+              <div class="form-actions full-col">
+                <button type="submit" class="btn-red">Salvar Nó</button>
+              </div>
+            </form>
+          </div>
+
+          <div class="surface-card">
+            <h3>Teste de Latência</h3>
+            <p class="subtext">Verifique disponibilidade e tempo de resposta antes de abrir o perfil.</p>
+            <div class="stack-form">
+              <label for="quickTestInput">Endereço (ip:porta ou protocolo://ip:porta)</label>
+              <input id="quickTestInput" type="text" placeholder="socks5://127.0.0.1:1080" />
+              <button id="btnQuickTest" type="button" class="btn-dark">Testar Conexão</button>
+              <div id="quickTestOutput" class="mono-box hidden"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="two-grid">
+          <div class="surface-card">
+            <h3>Nós Gratuitos</h3>
+            <div id="freeNodesList" class="list-stack"></div>
+          </div>
+          <div class="surface-card">
+            <h3>Meus Nós Externos</h3>
+            <div id="externalNodesList" class="list-stack"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- PÁGINA 3: PLANOS & KEY -->
+      <div id="page-plans" class="page">
+        <div class="page-head">
+          <div>
+            <h2>Planos &amp; Ativação de KEY</h2>
+            <p class="subtext">Ative sua licença por KEY recebida via Discord e sincronize o status da assinatura.</p>
+          </div>
+          <div class="head-actions">
+            <button id="btnSyncLicense" type="button" class="btn-dark">Sincronizar Licença</button>
+            <a href="https://discord.gg/HNFUax37a" target="_blank" rel="noopener noreferrer" class="btn-red">
+              Abrir Discord
+            </a>
+          </div>
+        </div>
+
+        <div id="plansGrid" class="plans-grid"></div>
+
+        <div class="surface-card red-border">
+          <h3>Resgatar KEY de Licença</h3>
+          <p class="subtext">
+            A validação offline temporária respeita prazos e bloqueios locais, mas revogações em tempo real exigem conexão com o serviço remoto.
+          </p>
+          <form id="redeemKeyForm" class="inline-row">
+            <input id="licenseKeyInput" type="text" placeholder="ANTY-XXXX-XXXX-XXXX-XXXX" required />
+            <button type="submit" class="btn-red">Ativar KEY</button>
+          </form>
+          <div id="licenseStatusBox" class="mono-box hidden"></div>
+        </div>
+      </div>
+
+      <!-- PÁGINA 4: ADMINISTRAÇÃO (SOMENTE harry / 2305) -->
+      <div id="page-admin" class="page">
+        <div class="page-head">
+          <div>
+            <h2>ADMINISTRAÇÃO</h2>
+            <p class="subtext">Acesso restrito ao administrador: emissão de keys, revogação, bloqueio e exportação.</p>
+          </div>
+          <div class="head-actions">
+            <button id="btnExportJson" type="button" class="btn-dark">Exportar JSON</button>
+            <button id="btnExportCsv" type="button" class="btn-dark">Exportar CSV</button>
+            <button id="btnRefreshAdmin" type="button" class="btn-red">Atualizar</button>
+          </div>
+        </div>
+
+        <div class="two-grid">
+          <div class="surface-card red-border">
+            <h3>Gerar Nova KEY</h3>
+            <form id="adminGenKeyForm" class="form-grid">
+              <div class="field">
+                <label for="adminKeyPlan">Plano</label>
+                <select id="adminKeyPlan"></select>
+              </div>
+              <div class="field">
+                <label for="adminKeyPrice">Preço (R$)</label>
+                <input id="adminKeyPrice" type="number" step="0.01" min="0" placeholder="Ex: 150.00" />
+              </div>
+              <div class="field">
+                <label for="adminKeyDuration">Duração (dias, vazio = vitalício)</label>
+                <input id="adminKeyDuration" type="number" min="1" placeholder="Ex: 30" />
+              </div>
+              <div class="field">
+                <label for="adminKeyValidDays">Validade da Key (dias para resgate)</label>
+                <input id="adminKeyValidDays" type="number" min="1" placeholder="Ex: 7" />
+              </div>
+              <div class="field">
+                <label for="adminKeyActivations">Máx. de Ativações</label>
+                <input id="adminKeyActivations" type="number" min="1" value="1" />
+              </div>
+              <div class="field">
+                <label for="adminKeyDesc">Descrição / Cliente</label>
+                <input id="adminKeyDesc" type="text" placeholder="Ex: Pedido #104 Discord" />
+              </div>
+              <div class="form-actions full-col">
+                <button type="submit" class="btn-red">Gerar KEY</button>
+              </div>
+            </form>
+            <div id="adminGeneratedOutput" class="mono-box hidden"></div>
+          </div>
+
+          <div class="surface-card">
+            <h3>Revogar KEY ou Bloquear Usuário</h3>
+            <form id="adminRevokeForm" class="inline-row">
+              <input id="adminRevokeKeyInput" type="text" placeholder="Chave para revogar" required />
+              <button type="submit" class="btn-outline-red">Revogar Key</button>
+            </form>
+
+            <form id="adminBlockUserForm" class="inline-row" style="margin-top: 10px;">
+              <input id="adminBlockUsernameInput" type="text" placeholder="Nome de usuário" required />
+              <select id="adminBlockAction" class="select-sm">
+                <option value="true">Bloquear</option>
+                <option value="false">Desbloquear</option>
+              </select>
+              <button type="submit" class="btn-dark">Aplicar</button>
+            </form>
+
+            <div id="adminExportOutput" class="mono-box hidden"></div>
+          </div>
+        </div>
+
+        <div id="adminRecordsGrid" class="three-grid"></div>
+      </div>
+
+      <!-- PÁGINA 5: ASSISTENTE OLLAMA -->
+      <div id="page-ollama" class="page">
+        <div class="page-head">
+          <div>
+            <h2 data-i18n="ollama_title">Assistente Virtual (Ollama Local)</h2>
+            <p class="subtext" data-i18n="ollama_sub">
+              Conectado a http://127.0.0.1:11434 — sem necessidade de API paga.
+            </p>
+          </div>
+          <div class="head-actions">
+            <select id="ollamaModelSelect" class="select-sm">
+              <option value="">Sem modelo selecionado</option>
+            </select>
+            <button id="btnCheckOllama" type="button" class="btn-dark">Verificar Ollama</button>
+          </div>
+        </div>
+
+        <div id="ollamaStatusBanner" class="alert-box">Verificando conexão com o Ollama local...</div>
+
+        <div class="surface-card chat-panel">
+          <div id="ollamaMessages" class="chat-feed"></div>
+          <form id="ollamaForm" class="inline-row">
+            <input id="ollamaPromptInput" type="text" placeholder="Pergunte sobre perfis, navegadores, proxies, licenças ou erros..." required />
+            <button type="submit" class="btn-red">Enviar</button>
+          </form>
+        </div>
+      </div>
+
+      <!-- PÁGINA 6: TRADUTOR PT-BR / EN -->
+      <div id="page-translate" class="page">
+        <div class="page-head">
+          <div>
+            <h2 data-i18n="translate_title">Assistente de Tradução (PT-BR / EN)</h2>
+            <p class="subtext" data-i18n="translate_sub">
+              Traduza textos, mensagens ou páginas com preservação de termos técnicos.
+            </p>
+          </div>
+          <div class="head-actions">
+            <select id="translateTargetLang" class="select-sm">
+              <option value="en">Inglês (English)</option>
+              <option value="pt-BR">Português (PT-BR)</option>
+            </select>
+            <button id="btnRunTranslate" type="button" class="btn-red">Traduzir</button>
+          </div>
+        </div>
+
+        <div class="two-grid">
+          <div class="surface-card">
+            <h3>Texto de Origem</h3>
+            <textarea id="translateSourceText" rows="8" placeholder="Cole aqui o texto para traduzir..."></textarea>
+          </div>
+          <div class="surface-card">
+            <h3>Resultado da Tradução</h3>
+            <textarea id="translateResultText" rows="8" readonly placeholder="A tradução aparecerá aqui..."></textarea>
+          </div>
+        </div>
+      </div>
+
+      <!-- PÁGINA 7: FERRAMENTAS -->
+      <div id="page-tools" class="page">
+        <div class="page-head">
+          <div>
+            <h2 data-i18n="tools_title">Ferramentas e Auto-Instalação</h2>
+            <p class="subtext" data-i18n="tools_sub">
+              Utilitários locais, verificação/instalação automática e ferramentas restritas ao administrador.
+            </p>
+          </div>
+          <button id="btnRunAutoSetup" type="button" class="btn-red">Executar Auto-Instalação / Verificação</button>
+        </div>
+
+        <div class="two-grid">
+          <div class="surface-card">
+            <h3>Resetar Proxy do Sistema</h3>
+            <p class="subtext">Executa fix-proxy.bat.</p>
+            <button type="button" class="btn-dark" data-script="fix-proxy">Executar fix-proxy</button>
+          </div>
+          <div class="surface-card">
+            <h3>Verificar Certificados e SSL</h3>
+            <p class="subtext">Executa fix-ssl.bat.</p>
+            <button type="button" class="btn-dark" data-script="fix-ssl">Executar fix-ssl</button>
+          </div>
+          <div class="surface-card">
+            <h3>Limpar Cache DNS</h3>
+            <p class="subtext">Executa flush-dns.bat.</p>
+            <button type="button" class="btn-dark" data-script="flush-dns">Executar flush-dns</button>
+          </div>
+          <div class="surface-card">
+            <h3>Reparar Integridade Local</h3>
+            <p class="subtext">Executa repair.bat e garante pastas/arquivos.</p>
+            <button type="button" class="btn-dark" data-script="repair">Executar repair</button>
+          </div>
+          <div class="surface-card">
+            <h3>Instalar Dependências de Navegador</h3>
+            <p class="subtext">Executa install-deps.bat para instalar/verificar Chromium.</p>
+            <button type="button" class="btn-dark" data-script="install-deps">Executar install-deps</button>
+          </div>
+        </div>
+
+        <!-- Ferramentas restritas: exibidas apenas quando autenticado como admin -->
+        <div id="adminRestrictedToolsBox" class="surface-card red-border hidden">
+          <h3>Ferramentas Restritas (Administrador)</h3>
+          <p class="subtext">Ações privilegiadas de limpeza de sessões e cache local de licença.</p>
+          <div class="form-actions" style="margin-top: 10px;">
+            <button type="button" class="btn-outline-red" data-script="clean-sessions">Limpar Sessões Travadas</button>
+            <button type="button" class="btn-outline-red" data-script="reset-license-cache">Resetar Cache de Licença</button>
+          </div>
+        </div>
+
+        <pre id="toolsConsole" class="mono-box">Saída dos utilitários e da auto-instalação aparecerá aqui...</pre>
+      </div>
+
+      <!-- PÁGINA 8: SOBRE O DESENVOLVEDOR -->
+      <div id="page-about" class="page">
+        <div class="page-head">
+          <div>
+            <h2 data-i18n="about_title">Sobre o Desenvolvedor</h2>
+            <p class="subtext" data-i18n="about_sub">
+              Informações oficiais do Anty Proxy — Evolution, versão e canais do desenvolvedor.
+            </p>
+          </div>
+        </div>
+
+        <div class="surface-card red-border about-card">
+          <div class="about-header">
+            <img src="../icon.ico" alt="Anty Proxy" class="about-logo" />
+            <div>
+              <h3>Anty Proxy — Evolution</h3>
+              <p class="subtext">Versão <span id="aboutVersion">2.0.0</span> • Gerenciamento de Perfis e Multi-Navegadores</p>
+            </div>
+          </div>
+
+          <div class="about-details">
+            <p><strong>Desenvolvedor:</strong> Harry Ilvero</p>
+            <p><strong>Instagram Oficial:</strong> <a href="https://www.instagram.com/harryilveroo/" target="_blank" rel="noopener noreferrer">https://www.instagram.com/harryilveroo/</a></p>
+            <p><strong>Créditos:</strong> Arquitetura, interface e integração desenvolvidas para o ecossistema Anty Proxy.</p>
+          </div>
+
+          <div class="form-actions">
+            <button id="btnOpenInstagram" type="button" class="btn-red" data-i18n="btn_instagram">
+              Abrir Instagram (@harryilveroo)
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- CHAT DE SUPORTE FLUTUANTE -->
+      <button id="supportBubbleBtn" type="button" class="support-bubble" title="Suporte">
+        <img src="../icons/suporte.svg" alt="Suporte" class="svg-icon" />
+      </button>
+
+      <div id="supportDrawer" class="support-drawer hidden">
+        <div class="support-head">
+          <strong>Suporte — Anty Proxy</strong>
+          <button id="btnCloseSupport" type="button" class="icon-btn">✕</button>
+        </div>
+        <div id="supportMessages" class="support-messages"></div>
+        <form id="supportForm" class="inline-row">
+          <input id="supportInput" type="text" placeholder="Escreva sua mensagem..." required />
+          <button type="submit" class="btn-red">Enviar</button>
+        </form>
+      </div>
+    </section>
+  </main>
+
+  <script src="i18n.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
