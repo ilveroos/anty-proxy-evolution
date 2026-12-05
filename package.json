@@ -1,6 +1,7 @@
 {
   "name": "anty-proxy-evolution",
   "version": "2.0.0",
+  "author": "Ilvero Studios",
   "description": "Gerenciador de perfis isolados, multi-navegadores, VPN/Proxy, licenças e assistente local",
   "main": "main.js",
   "scripts": {
