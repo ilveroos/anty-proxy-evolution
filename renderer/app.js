@@ -10,14 +10,29 @@ function escapeHTML(value) {
 
 const api = window.antyAPI;
 
-const SUPPORTED_BROWSER_ICONS = new Set([
+// Lista exata de SVGs presentes em ./icons/
+const AVAILABLE_SVG_ICONS = new Set([
   'chrome.svg',
-  'firefox.svg',
-  'edge.svg',
-  'brave.svg',
-  'opera.svg',
-  'operagx.svg',
-  'tor.svg'
+  'cookie.svg',
+  'discord.svg',
+  'facebook.svg',
+  'files.svg',
+  'github.svg',
+  'google.svg',
+  'instagram.svg',
+  'menu.svg',
+  'netflix.svg',
+  'pasta.svg',
+  'perfil.svg',
+  'play.svg',
+  'recarregar.svg',
+  'sair.svg',
+  'shild_check.svg',
+  'suporte.svg',
+  'tiktok.svg',
+  'upload.svg',
+  'user.svg',
+  'whatsapp.svg'
 ]);
 
 const BRAND_KEYWORDS = [
@@ -45,6 +60,44 @@ const state = {
   ollamaSending: false,
   supportOpen: false
 };
+
+function resolveAssetSrc(rawPath) {
+  const clean = String(rawPath || '').trim();
+  if (!clean) return '';
+  if (/^(https?:|data:|file:)/i.test(clean)) return clean;
+  try {
+    return new URL(clean, window.location.href).href;
+  } catch {
+    return clean;
+  }
+}
+
+function setIconElementSrc(imgEl, rawPath) {
+  if (!imgEl) return;
+  const src = resolveAssetSrc(rawPath);
+  if (!src) return;
+
+  imgEl.classList.remove('icon-missing');
+  imgEl.onerror = () => {
+    imgEl.onerror = null;
+    imgEl.classList.add('icon-missing');
+  };
+  imgEl.src = src;
+}
+
+function hydrateAssets() {
+  document.querySelectorAll('img[data-icon-src]').forEach((img) => {
+    setIconElementSrc(img, img.getAttribute('data-icon-src'));
+  });
+
+  const wallpaper = document.querySelector('[data-bg-src]');
+  if (wallpaper) {
+    const bgSrc = resolveAssetSrc(wallpaper.getAttribute('data-bg-src'));
+    if (bgSrc) {
+      wallpaper.style.backgroundImage = `url("${bgSrc.replace(/"/g, '%22')}")`;
+    }
+  }
+}
 
 const el = {
   bootSplash: document.getElementById('bootSplash'),
@@ -185,6 +238,52 @@ function isCurrentUserAdmin() {
   );
 }
 
+function normalizeUserPlan(rawUser) {
+  if (!rawUser || typeof rawUser !== 'object') return null;
+
+  const isAdmin = rawUser.role === 'admin' && rawUser.adminVerified === true;
+  if (isAdmin) {
+    return {
+      ...rawUser,
+      plan: rawUser.plan || 'lifetime',
+      planName: rawUser.planName || 'Vitalício (Admin)',
+      max_profiles: Number(rawUser.max_profiles) > 0 ? Number(rawUser.max_profiles) : 999999,
+      max_concurrent: Number(rawUser.max_concurrent) > 0 ? Number(rawUser.max_concurrent) : 999
+    };
+  }
+
+  const rawPlan = String(rawUser.plan || '').trim().toLowerCase();
+  const hasActiveLifetimeLicense =
+    rawPlan === 'lifetime' &&
+    rawUser.licenseActive === true &&
+    !rawUser.licenseExpired;
+
+  if (hasActiveLifetimeLicense) {
+    return {
+      ...rawUser,
+      plan: 'lifetime',
+      planName: rawUser.planName || 'Vitalício',
+      max_profiles: Number(rawUser.max_profiles) > 0 ? Number(rawUser.max_profiles) : 999999,
+      max_concurrent: Number(rawUser.max_concurrent) > 0 ? Number(rawUser.max_concurrent) : 999
+    };
+  }
+
+  const effectivePlan = (!rawPlan || rawPlan === 'lifetime' || rawPlan === 'free') ? 'trial' : rawPlan;
+  const isTrial = effectivePlan === 'trial';
+
+  return {
+    ...rawUser,
+    plan: effectivePlan,
+    planName: isTrial ? 'Teste' : (rawUser.planName || effectivePlan),
+    max_profiles: isTrial
+      ? 5
+      : (Number(rawUser.max_profiles) > 0 ? Number(rawUser.max_profiles) : 5),
+    max_concurrent: isTrial
+      ? 1
+      : (Number(rawUser.max_concurrent) > 0 ? Number(rawUser.max_concurrent) : 1)
+  };
+}
+
 function formatDateTime(isoString) {
   if (!isoString) return 'Nunca';
   const dt = new Date(isoString);
@@ -284,13 +383,14 @@ function navigateTo(pageName) {
 }
 
 function resolveBrandIcon(profile) {
-  if (profile.brandIcon && profile.brandIcon !== 'auto') return profile.brandIcon;
+  if (profile.brandIcon && profile.brandIcon !== 'auto' && AVAILABLE_SVG_ICONS.has(profile.brandIcon)) {
+    return profile.brandIcon;
+  }
   const hay = `${profile.startUrl || ''} ${profile.name || ''}`.toLowerCase();
   const matchedBrand = BRAND_KEYWORDS.find((entry) => entry.terms.some((t) => hay.includes(t)));
-  if (matchedBrand) return matchedBrand.icon;
-
-  const browserIcon = `${String(profile.browserId || '').toLowerCase()}.svg`;
-  if (SUPPORTED_BROWSER_ICONS.has(browserIcon)) return browserIcon;
+  if (matchedBrand && AVAILABLE_SVG_ICONS.has(matchedBrand.icon)) {
+    return matchedBrand.icon;
+  }
   return 'chrome.svg';
 }
 
@@ -301,7 +401,7 @@ function updateBrandPreview() {
     name: el.profName.value,
     browserId: el.profBrowserSelect.value
   });
-  el.editorBrandImg.src = `../icons/${icon}`;
+  setIconElementSrc(el.editorBrandImg, `../icons/${icon}`);
   el.editorBrandLabel.textContent = `Ícone ativo: ${icon}`;
 }
 
@@ -358,7 +458,7 @@ function openProfileEditor(profile = null) {
     el.profCookies.value = Array.isArray(profile.cookies) && profile.cookies.length
       ? JSON.stringify(profile.cookies, null, 2)
       : '';
-    el.profBrandSelect.value = profile.brandIcon || 'auto';
+    el.profBrandSelect.value = AVAILABLE_SVG_ICONS.has(profile.brandIcon) ? profile.brandIcon : 'auto';
     el.profIgnoreHttps.checked = Boolean(profile.ignoreHTTPSErrors);
     el.profCanvasNoise.checked = profile.canvasNoise !== false;
   } else {
@@ -399,6 +499,8 @@ function renderShellState() {
     return;
   }
 
+  state.user = normalizeUserPlan(state.user);
+
   el.authView.classList.add('hidden');
   el.appShell.classList.remove('hidden');
   el.sessionBadge.textContent = isCurrentUserAdmin() ? 'ADMIN ONLINE' : 'ONLINE';
@@ -408,12 +510,12 @@ function renderShellState() {
   el.navAdminBtn?.classList.toggle('hidden', !adminActive);
   el.adminRestrictedToolsBox?.classList.toggle('hidden', !adminActive);
 
-  const isUnlimited = state.user.plan === 'lifetime' || adminActive;
+  const isUnlimited = adminActive || (state.user.plan === 'lifetime' && state.user.licenseActive === true);
   const maxProf = isUnlimited ? '∞' : (state.user.max_profiles || 5);
   const maxConc = isUnlimited ? '∞' : (state.user.max_concurrent || 1);
 
   el.sidebarUsername.textContent = state.user.username;
-  el.sidebarPlan.textContent = state.user.planName || state.user.plan || 'Teste';
+  el.sidebarPlan.textContent = state.user.planName || 'Teste';
   el.sidebarUsage.textContent = `${state.profiles.length}/${maxProf} perfis • ${state.runningIds.size}/${maxConc} abertos`;
 
   const runCount = state.runningIds.size;
@@ -451,7 +553,7 @@ function renderProfiles() {
     const top = document.createElement('div');
     top.className = 'profile-top';
     top.innerHTML = `
-      <img src="../icons/${escapeHTML(iconFile)}" alt="" class="profile-ico" />
+      <img src="${escapeHTML(resolveAssetSrc(`../icons/${iconFile}`))}" alt="" class="profile-ico" />
       <div>
         <h4>${escapeHTML(prof.name)} ${isRunning ? '• ATIVO' : ''}</h4>
         <div class="subtext">${escapeHTML(prof.browserName || prof.browserId || 'Chromium')} • ${escapeHTML(prof.startUrl || 'https://whoer.net')}</div>
@@ -833,7 +935,7 @@ el.authForm.addEventListener('submit', async (e) => {
     const res = await api.register({ username, password, whatsapp });
     if (res.ok) {
       if (el.authWhatsapp) el.authWhatsapp.value = '';
-      showAlert(el.authFeedback, res.message || 'Conta criada com sucesso.', 'ok');
+      showAlert(el.authFeedback, res.message || 'Conta criada com sucesso no plano Teste.', 'ok');
       el.tabLogin.click();
     } else {
       showAlert(el.authFeedback, res.error || 'Erro ao criar conta.', 'err');
@@ -843,7 +945,7 @@ el.authForm.addEventListener('submit', async (e) => {
 
   const res = await api.login({ username, password });
   if (res.ok && res.user) {
-    state.user = res.user;
+    state.user = normalizeUserPlan(res.user);
     el.authPassword.value = '';
     renderShellState();
     state.browsers = await api.detectBrowsers().catch(() => []);
@@ -1004,12 +1106,12 @@ el.redeemKeyForm?.addEventListener('submit', async (e) => {
   e.preventDefault();
   const res = await api.redeemKey({ key: el.licenseKeyInput.value.trim() });
   if (res.ok && res.user) {
-    state.user = res.user;
+    state.user = normalizeUserPlan(res.user);
     el.licenseKeyInput.value = '';
     renderShellState();
     setBoxText(
       el.licenseStatusBox,
-      `${res.message || 'KEY ativada.'}\nPlano: ${res.user.planName}\nValidade: ${res.user.licenseExpiresAt ? formatDateTime(res.user.licenseExpiresAt) : 'Vitalício'}`
+      `${res.message || 'KEY ativada.'}\nPlano: ${state.user.planName}\nValidade: ${state.user.licenseExpiresAt ? formatDateTime(state.user.licenseExpiresAt) : 'Vitalício'}`
     );
   } else {
     setBoxText(el.licenseStatusBox, res.error || 'Falha ao ativar KEY.');
@@ -1019,11 +1121,11 @@ el.redeemKeyForm?.addEventListener('submit', async (e) => {
 el.btnSyncLicense?.addEventListener('click', async () => {
   const res = await api.syncLicenseStatus();
   if (res.ok && res.user) {
-    state.user = res.user;
+    state.user = normalizeUserPlan(res.user);
     renderShellState();
     setBoxText(
       el.licenseStatusBox,
-      `Sincronizado em ${formatDateTime(new Date().toISOString())}.\nPlano atual: ${res.user.planName}`
+      `Sincronizado em ${formatDateTime(new Date().toISOString())}.\nPlano atual: ${state.user.planName}`
     );
   } else {
     setBoxText(el.licenseStatusBox, res.error || 'Não foi possível sincronizar a licença.');
@@ -1194,6 +1296,7 @@ api.onProfileClosed(async (profileId) => {
 });
 
 (async function initApp() {
+  hydrateAssets();
   runBoot();
   try {
     const meta = await api.getSystemMeta();
@@ -1201,7 +1304,7 @@ api.onProfileClosed(async (profileId) => {
 
     const session = await api.getSession();
     if (session?.authenticated && session.user) {
-      state.user = session.user;
+      state.user = normalizeUserPlan(session.user);
       renderShellState();
       state.browsers = await api.detectBrowsers().catch(() => []);
       await Promise.all([loadNetwork(), loadPlans(), loadProfiles(), loadSupportMessages()]);
@@ -1212,4 +1315,4 @@ api.onProfileClosed(async (profileId) => {
   } catch {
     renderShellState();
   }
-  })();
+})();

@@ -3,14 +3,17 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; connect-src 'self' http://127.0.0.1:11434 https://anty-remote-api.harrisonkauandasilva.workers.dev; object-src 'none'; base-uri 'self'; frame-src 'none';" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: file:; font-src 'self' data:; connect-src 'self' http://127.0.0.1:11434 https://anty-remote-api.harrisonkauandasilva.workers.dev; object-src 'none'; base-uri 'self'; frame-src 'none';" />
   <title>Anty Proxy — Evolution</title>
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
   <!-- TELA DE INICIALIZAÇÃO -->
   <div id="bootSplash" class="boot-splash">
-    <img src="../icon.ico" alt="Anty Proxy" class="boot-logo" />
+    <div class="boot-grid"></div>
+    <div class="boot-logo-ring">
+      <img src="../icon.ico" alt="Anty Proxy" class="boot-logo" data-icon-src="../icon.ico" />
+    </div>
     <div class="boot-brand">ANTY PROXY // EVOLUTION</div>
     <div id="bootStatus" class="boot-status">INICIALIZANDO NÚCLEO...</div>
     <div class="boot-progress">
@@ -22,10 +25,12 @@
   <header class="topbar">
     <div class="topbar-left">
       <button id="btnToggleSidebar" type="button" class="icon-btn" title="Menu">
-        <img src="../icons/menu.svg" alt="Menu" class="svg-icon" />
+        <img src="../icons/menu.svg" alt="Menu" class="svg-icon" data-icon-src="../icons/menu.svg" />
       </button>
       <div class="brand-wrap">
-        <img src="../icon.ico" alt="Logo" class="topbar-logo" />
+        <span class="topbar-logo-frame">
+          <img src="../icon.ico" alt="Logo" class="topbar-logo" data-icon-src="../icon.ico" />
+        </span>
         <span class="brand-title">ANTY PROXY</span>
         <span class="brand-badge">EVOLUTION</span>
         <span id="sessionBadge" class="status-pill">OFFLINE</span>
@@ -51,12 +56,21 @@
 
   <!-- TELA DE AUTENTICAÇÃO -->
   <section id="authView" class="auth-view">
-    <div class="auth-glow"></div>
+    <div id="authWallpaper" class="auth-wallpaper" data-bg-src="../icons/fundo.png"></div>
+    <div class="auth-bg-grid"></div>
+    <div class="auth-glow auth-glow-primary"></div>
+    <div class="auth-glow auth-glow-secondary"></div>
+
     <div class="auth-card">
-      <div class="auth-chip">
-        <img src="../icon.ico" alt="" class="chip-ico" />
-        <span>ANTY PROXY EVOLUTION</span>
+      <div class="auth-brand-banner">
+        <div class="auth-logo-medal">
+          <img src="../icon.ico" alt="Anty Proxy Evolution" class="auth-hero-logo" data-icon-src="../icon.ico" />
+        </div>
+        <div class="auth-chip">
+          <span>ANTY PROXY EVOLUTION</span>
+        </div>
       </div>
+
       <h1 data-i18n="login_title">Acesso ao Sistema</h1>
       <p class="auth-desc" data-i18n="login_sub">
         Gerencie perfis isolados, múltiplos navegadores, VPN/Proxy, licenças e assistente local.
@@ -97,11 +111,11 @@
       <div class="user-card">
         <div class="user-card-row">
           <div class="user-ico-box">
-            <img src="../icons/user.svg" alt="Usuário" class="svg-icon" />
+            <img src="../icons/user.svg" alt="Usuário" class="svg-icon" data-icon-src="../icons/user.svg" />
           </div>
           <div class="user-info">
             <div id="sidebarUsername" class="user-name">Usuário</div>
-            <div id="sidebarPlan" class="user-plan">Plano Teste</div>
+            <div id="sidebarPlan" class="user-plan">Teste</div>
           </div>
         </div>
         <div id="sidebarUsage" class="user-usage">0 / 5 perfis • 0/1 abertos</div>
@@ -109,42 +123,42 @@
 
       <nav class="nav-menu">
         <button type="button" class="nav-item active" data-page="profiles">
-          <img src="../icons/perfil.svg" alt="" class="svg-icon" />
+          <img src="../icons/perfil.svg" alt="" class="svg-icon" data-icon-src="../icons/perfil.svg" />
           <span data-i18n="nav_profiles">Perfis</span>
         </button>
         <button type="button" class="nav-item" data-page="network">
-          <img src="../icons/shild_check.svg" alt="" class="svg-icon" />
+          <img src="../icons/shild_check.svg" alt="" class="svg-icon" data-icon-src="../icons/shild_check.svg" />
           <span data-i18n="nav_network">VPN &amp; Proxy</span>
         </button>
         <button type="button" class="nav-item" data-page="plans">
-          <img src="../icons/discord.svg" alt="" class="svg-icon" />
+          <img src="../icons/discord.svg" alt="" class="svg-icon" data-icon-src="../icons/discord.svg" />
           <span data-i18n="nav_plans">Planos &amp; KEY</span>
         </button>
         <button id="navAdminBtn" type="button" class="nav-item hidden" data-page="admin">
-          <img src="../icons/suporte.svg" alt="" class="svg-icon" />
+          <img src="../icons/suporte.svg" alt="" class="svg-icon" data-icon-src="../icons/suporte.svg" />
           <span data-i18n="nav_admin">Administração</span>
         </button>
         <button type="button" class="nav-item" data-page="ollama">
-          <img src="../icons/play.svg" alt="" class="svg-icon" />
+          <img src="../icons/play.svg" alt="" class="svg-icon" data-icon-src="../icons/play.svg" />
           <span data-i18n="nav_ollama">Assistente IA</span>
         </button>
         <button type="button" class="nav-item" data-page="translate">
-          <img src="../icons/files.svg" alt="" class="svg-icon" />
+          <img src="../icons/files.svg" alt="" class="svg-icon" data-icon-src="../icons/files.svg" />
           <span data-i18n="nav_translate">Tradutor</span>
         </button>
         <button type="button" class="nav-item" data-page="tools">
-          <img src="../icons/recarregar.svg" alt="" class="svg-icon" />
+          <img src="../icons/recarregar.svg" alt="" class="svg-icon" data-icon-src="../icons/recarregar.svg" />
           <span data-i18n="nav_tools">Ferramentas</span>
         </button>
         <button type="button" class="nav-item" data-page="about">
-          <img src="../icons/instagram.svg" alt="" class="svg-icon" />
+          <img src="../icons/instagram.svg" alt="" class="svg-icon" data-icon-src="../icons/instagram.svg" />
           <span data-i18n="nav_about">Sobre o Desenvolvedor</span>
         </button>
       </nav>
 
       <div class="sidebar-bottom">
         <button id="btnLogout" type="button" class="btn-dark full">
-          <img src="../icons/sair.svg" alt="" class="svg-icon xs" />
+          <img src="../icons/sair.svg" alt="" class="svg-icon xs" data-icon-src="../icons/sair.svg" />
           <span data-i18n="btn_logout">Sair da Conta</span>
         </button>
       </div>
@@ -176,7 +190,7 @@
         <div id="profileEditorPanel" class="surface-card red-border hidden">
           <div class="editor-top">
             <div class="editor-title-group">
-              <img id="editorBrandImg" src="../icons/chrome.svg" alt="" class="editor-brand-ico" />
+              <img id="editorBrandImg" src="../icons/chrome.svg" alt="" class="editor-brand-ico" data-icon-src="../icons/chrome.svg" />
               <div>
                 <h3 id="profileEditorTitle">Novo Perfil</h3>
                 <span id="editorBrandLabel" class="subtext">Navegador / Plataforma</span>
@@ -184,13 +198,7 @@
             </div>
             <select id="profBrandSelect" class="select-sm">
               <option value="auto">Auto-Detectar</option>
-              <option value="chrome.svg">Google Chrome</option>
-              <option value="firefox.svg">Mozilla Firefox</option>
-              <option value="edge.svg">Microsoft Edge</option>
-              <option value="brave.svg">Brave</option>
-              <option value="opera.svg">Opera</option>
-              <option value="operagx.svg">Opera GX</option>
-              <option value="tor.svg">Tor Browser</option>
+              <option value="chrome.svg">Navegador / Chromium</option>
               <option value="google.svg">Google</option>
               <option value="facebook.svg">Facebook</option>
               <option value="instagram.svg">Instagram</option>
@@ -219,7 +227,10 @@
               <label for="profExecutablePath">Caminho do Executável (.exe)</label>
               <div class="input-group">
                 <input id="profExecutablePath" type="text" placeholder="Detecção automática ou escolha manualmente..." />
-                <button id="btnPickBrowserExe" type="button" class="btn-dark">Escolher .exe</button>
+                <button id="btnPickBrowserExe" type="button" class="btn-dark">
+                  <img src="../icons/pasta.svg" alt="" class="svg-icon xs" data-icon-src="../icons/pasta.svg" />
+                  <span>Escolher .exe</span>
+                </button>
               </div>
             </div>
 
@@ -277,7 +288,10 @@
             </div>
 
             <div class="field full-col">
-              <label for="profCookies">Cookies (JSON opcional)</label>
+              <label for="profCookies">
+                <img src="../icons/cookie.svg" alt="" class="svg-icon xs inline-ico" data-icon-src="../icons/cookie.svg" />
+                Cookies (JSON opcional)
+              </label>
               <textarea id="profCookies" rows="2" placeholder='[{"name":"...","value":"...","domain":".exemplo.com"}]'></textarea>
             </div>
 
@@ -287,7 +301,10 @@
             </div>
 
             <div class="form-actions full-col">
-              <button type="submit" class="btn-red">Salvar Perfil</button>
+              <button type="submit" class="btn-red">
+                <img src="../icons/upload.svg" alt="" class="svg-icon xs" data-icon-src="../icons/upload.svg" />
+                <span>Salvar Perfil</span>
+              </button>
               <button id="btnCancelProfile" type="button" class="btn-dark">Cancelar</button>
             </div>
           </form>
@@ -303,7 +320,10 @@
             <h2>VPN &amp; Proxy</h2>
             <p class="subtext">Nós gratuitos integrados, proxies/VPNs externos e teste de latência TCP.</p>
           </div>
-          <button id="btnRefreshFreeNodes" type="button" class="btn-dark">Atualizar Pool Grátis</button>
+          <button id="btnRefreshFreeNodes" type="button" class="btn-dark">
+            <img src="../icons/recarregar.svg" alt="" class="svg-icon xs" data-icon-src="../icons/recarregar.svg" />
+            <span>Atualizar Pool Grátis</span>
+          </button>
         </div>
 
         <div class="two-grid">
@@ -387,9 +407,13 @@
             <p class="subtext">Ative sua licença por KEY recebida via Discord e sincronize o status da assinatura.</p>
           </div>
           <div class="head-actions">
-            <button id="btnSyncLicense" type="button" class="btn-dark">Sincronizar Licença</button>
+            <button id="btnSyncLicense" type="button" class="btn-dark">
+              <img src="../icons/recarregar.svg" alt="" class="svg-icon xs" data-icon-src="../icons/recarregar.svg" />
+              <span>Sincronizar Licença</span>
+            </button>
             <a href="https://discord.gg/HNFUax37a" target="_blank" rel="noopener noreferrer" class="btn-red">
-              Abrir Discord
+              <img src="../icons/discord.svg" alt="" class="svg-icon xs" data-icon-src="../icons/discord.svg" />
+              <span>Abrir Discord</span>
             </a>
           </div>
         </div>
@@ -417,9 +441,18 @@
             <p class="subtext">Acesso restrito ao administrador: emissão de keys, revogação, bloqueio e exportação.</p>
           </div>
           <div class="head-actions">
-            <button id="btnExportJson" type="button" class="btn-dark">Exportar JSON</button>
-            <button id="btnExportCsv" type="button" class="btn-dark">Exportar CSV</button>
-            <button id="btnRefreshAdmin" type="button" class="btn-red">Atualizar</button>
+            <button id="btnExportJson" type="button" class="btn-dark">
+              <img src="../icons/files.svg" alt="" class="svg-icon xs" data-icon-src="../icons/files.svg" />
+              <span>Exportar JSON</span>
+            </button>
+            <button id="btnExportCsv" type="button" class="btn-dark">
+              <img src="../icons/files.svg" alt="" class="svg-icon xs" data-icon-src="../icons/files.svg" />
+              <span>Exportar CSV</span>
+            </button>
+            <button id="btnRefreshAdmin" type="button" class="btn-red">
+              <img src="../icons/recarregar.svg" alt="" class="svg-icon xs" data-icon-src="../icons/recarregar.svg" />
+              <span>Atualizar</span>
+            </button>
           </div>
         </div>
 
@@ -494,7 +527,10 @@
             <select id="ollamaModelSelect" class="select-sm">
               <option value="">Sem modelo selecionado</option>
             </select>
-            <button id="btnCheckOllama" type="button" class="btn-dark">Verificar Ollama</button>
+            <button id="btnCheckOllama" type="button" class="btn-dark">
+              <img src="../icons/recarregar.svg" alt="" class="svg-icon xs" data-icon-src="../icons/recarregar.svg" />
+              <span>Verificar Ollama</span>
+            </button>
           </div>
         </div>
 
@@ -504,7 +540,10 @@
           <div id="ollamaMessages" class="chat-feed"></div>
           <form id="ollamaForm" class="inline-row">
             <input id="ollamaPromptInput" type="text" placeholder="Pergunte sobre perfis, navegadores, proxies, licenças ou erros..." required />
-            <button type="submit" class="btn-red">Enviar</button>
+            <button type="submit" class="btn-red">
+              <img src="../icons/play.svg" alt="" class="svg-icon xs" data-icon-src="../icons/play.svg" />
+              <span>Enviar</span>
+            </button>
           </form>
         </div>
       </div>
@@ -523,7 +562,10 @@
               <option value="en">Inglês (English)</option>
               <option value="pt-BR">Português (PT-BR)</option>
             </select>
-            <button id="btnRunTranslate" type="button" class="btn-red">Traduzir</button>
+            <button id="btnRunTranslate" type="button" class="btn-red">
+              <img src="../icons/files.svg" alt="" class="svg-icon xs" data-icon-src="../icons/files.svg" />
+              <span>Traduzir</span>
+            </button>
           </div>
         </div>
 
@@ -548,7 +590,10 @@
               Utilitários locais, verificação/instalação automática e ferramentas restritas ao administrador.
             </p>
           </div>
-          <button id="btnRunAutoSetup" type="button" class="btn-red">Executar Auto-Instalação / Verificação</button>
+          <button id="btnRunAutoSetup" type="button" class="btn-red">
+            <img src="../icons/recarregar.svg" alt="" class="svg-icon xs" data-icon-src="../icons/recarregar.svg" />
+            <span>Executar Auto-Instalação / Verificação</span>
+          </button>
         </div>
 
         <div class="two-grid">
@@ -604,7 +649,9 @@
 
         <div class="surface-card red-border about-card">
           <div class="about-header">
-            <img src="../icon.ico" alt="Anty Proxy" class="about-logo" />
+            <div class="about-logo-medal">
+              <img src="../icon.ico" alt="Anty Proxy" class="about-logo" data-icon-src="../icon.ico" />
+            </div>
             <div>
               <h3>Anty Proxy — Evolution</h3>
               <p class="subtext">Versão <span id="aboutVersion">2.0.0</span> • Gerenciamento de Perfis e Multi-Navegadores</p>
@@ -619,7 +666,8 @@
 
           <div class="form-actions">
             <button id="btnOpenInstagram" type="button" class="btn-red" data-i18n="btn_instagram">
-              Abrir Instagram (@harryilveroo)
+              <img src="../icons/instagram.svg" alt="" class="svg-icon xs" data-icon-src="../icons/instagram.svg" />
+              <span>Abrir Instagram (@harryilveroo)</span>
             </button>
           </div>
         </div>
@@ -627,7 +675,7 @@
 
       <!-- CHAT DE SUPORTE FLUTUANTE -->
       <button id="supportBubbleBtn" type="button" class="support-bubble" title="Suporte">
-        <img src="../icons/suporte.svg" alt="Suporte" class="svg-icon" />
+        <img src="../icons/suporte.svg" alt="Suporte" class="svg-icon" data-icon-src="../icons/suporte.svg" />
       </button>
 
       <div id="supportDrawer" class="support-drawer hidden">
