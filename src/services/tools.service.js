@@ -62,35 +62,13 @@ function registerToolsService({ ipcMain, storage, security, appState, resolveAss
     return { ok: true, report };
   }
 
-  ipcMain.handle('tools-get-status', () => {
-    const state = storage.readJsonSafe(storage.TOOLS_STATE_PATH, {});
-    const scriptsDir = storage.getScriptsDir(resolveAssetPath);
-    const availableScripts = Object.keys(PUBLIC_SCRIPTS).map((key) => {
-      const file = PUBLIC_SCRIPTS[key];
-      return {
-        id: key,
-        file,
-        exists: fs.existsSync(path.join(scriptsDir, file)),
-        restricted: false
-      };
-    });
-
-    return {
-      ok: true,
-      autoSetup: state,
-      scripts: availableScripts,
-      adminOnlyTools: ['clean-sessions', 'reset-license-cache']
-    };
-  });
-
-  ipcMain.handle('tools-auto-setup', async (_event, options = {}) => {
+  const handleAutoSetup = async (_event, options = {}) => {
     return await runMandatoryAutoSetup({ reason: options?.reason || 'manual_auto_setup' });
-  });
+  };
 
-  ipcMain.handle('run-script', async (_event, toolName) => {
+  const handleRunScript = async (_event, toolName) => {
     const cleanName = security.sanitizeText(toolName, 60);
 
-    // Ferramentas restritas: SOMENTE harry + 2305
     if (ADMIN_ONLY_TOOLS.has(cleanName)) {
       security.assertAdminAccess(storage, appState);
 
@@ -131,7 +109,33 @@ function registerToolsService({ ipcMain, storage, security, appState, resolveAss
     }
 
     return await runBatFile(scriptPath);
+  };
+
+  ipcMain.handle('tools-get-status', () => {
+    const state = storage.readJsonSafe(storage.TOOLS_STATE_PATH, {});
+    const scriptsDir = storage.getScriptsDir(resolveAssetPath);
+    const availableScripts = Object.keys(PUBLIC_SCRIPTS).map((key) => {
+      const file = PUBLIC_SCRIPTS[key];
+      return {
+        id: key,
+        file,
+        exists: fs.existsSync(path.join(scriptsDir, file)),
+        restricted: false
+      };
+    });
+
+    return {
+      ok: true,
+      autoSetup: state,
+      scripts: availableScripts,
+      adminOnlyTools: ['clean-sessions', 'reset-license-cache']
+    };
   });
+
+  ipcMain.handle('tools-auto-setup', handleAutoSetup);
+  ipcMain.handle('tools-run-auto-setup', handleAutoSetup);
+  ipcMain.handle('run-script', handleRunScript);
+  ipcMain.handle('tools-run-script', handleRunScript);
 
   return {
     runMandatoryAutoSetup

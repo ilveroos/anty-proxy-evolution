@@ -8,7 +8,8 @@ function readAllProfiles(storage) {
 function readProfilesForUser(storage, user) {
   const all = readAllProfiles(storage);
   if (!user) return [];
-  return all.filter((p) => !p.ownerUsername || p.ownerUsername === user.username);
+  const uLower = String(user.username || '').toLowerCase();
+  return all.filter((p) => !p.ownerUsername || String(p.ownerUsername).toLowerCase() === uLower);
 }
 
 function writeAllProfiles(storage, profiles) {
@@ -25,7 +26,7 @@ function requireSessionUser(storage, appState) {
 }
 
 function registerProfilesService({ ipcMain, storage, security, appState }) {
-  ipcMain.handle('get-profiles', () => {
+  const handleGetAll = () => {
     const user = requireSessionUser(storage, appState);
     const list = readProfilesForUser(storage, user);
     const runningSet = new Set(appState.getRunningIds());
@@ -33,9 +34,9 @@ function registerProfilesService({ ipcMain, storage, security, appState }) {
       ...p,
       status: runningSet.has(p.id) ? 'running' : (p.status || 'idle')
     }));
-  });
+  };
 
-  ipcMain.handle('create-profile', (_event, data) => {
+  const handleCreate = (_event, data) => {
     const user = requireSessionUser(storage, appState);
     const allProfiles = readAllProfiles(storage);
     const userProfiles = readProfilesForUser(storage, user);
@@ -98,9 +99,9 @@ function registerProfilesService({ ipcMain, storage, security, appState }) {
       try { fs.rmSync(newProfile.storageDir, { recursive: true, force: true }); } catch {}
       throw err;
     }
-  });
+  };
 
-  ipcMain.handle('update-profile', (_event, data) => {
+  const handleUpdate = (_event, data) => {
     requireSessionUser(storage, appState);
     const safeId = security.sanitizeSafeId(data?.id);
     const profiles = readAllProfiles(storage);
@@ -137,9 +138,9 @@ function registerProfilesService({ ipcMain, storage, security, appState }) {
     profiles[idx] = updated;
     writeAllProfiles(storage, profiles);
     return updated;
-  });
+  };
 
-  ipcMain.handle('clone-profile', (_event, rawId) => {
+  const handleClone = (_event, rawId) => {
     const user = requireSessionUser(storage, appState);
     const safeId = security.sanitizeSafeId(rawId);
     const allProfiles = readAllProfiles(storage);
@@ -167,6 +168,7 @@ function registerProfilesService({ ipcMain, storage, security, appState }) {
     const cloned = {
       ...original,
       id: newId,
+      ownerUsername: user.username,
       name: `${original.name} (Cópia)`,
       storageDir: newStorageDir,
       status: 'idle',
@@ -177,17 +179,9 @@ function registerProfilesService({ ipcMain, storage, security, appState }) {
     allProfiles.push(cloned);
     writeAllProfiles(storage, allProfiles);
     return cloned;
-  });
+  };
 
-  ipcMain.handle('export-profile-cookies', (_event, rawId) => {
-    requireSessionUser(storage, appState);
-    const safeId = security.sanitizeSafeId(rawId);
-    const profile = readAllProfiles(storage).find((p) => p.id === safeId);
-    if (!profile) throw new Error('Perfil não encontrado.');
-    return JSON.stringify(profile.cookies || [], null, 2);
-  });
-
-  ipcMain.handle('delete-profile', async (_event, rawId) => {
+  const handleDelete = async (_event, rawId) => {
     requireSessionUser(storage, appState);
     const safeId = security.sanitizeSafeId(rawId);
     if (!safeId) throw new Error('ID de perfil inválido.');
@@ -204,9 +198,9 @@ function registerProfilesService({ ipcMain, storage, security, appState }) {
     const remaining = readAllProfiles(storage).filter((p) => p.id !== safeId);
     writeAllProfiles(storage, remaining);
     return { ok: true, id: safeId };
-  });
+  };
 
-  ipcMain.handle('launch-profile', async (_event, rawId) => {
+  const handleLaunch = async (_event, rawId) => {
     const user = requireSessionUser(storage, appState);
     const safeId = security.sanitizeSafeId(rawId);
     const profiles = readAllProfiles(storage);
@@ -254,9 +248,9 @@ function registerProfilesService({ ipcMain, storage, security, appState }) {
     writeAllProfiles(storage, profiles);
 
     return launchResult;
-  });
+  };
 
-  ipcMain.handle('close-profile', async (_event, rawId) => {
+  const handleClose = async (_event, rawId) => {
     requireSessionUser(storage, appState);
     const safeId = security.sanitizeSafeId(rawId);
     const res = await appState.closeSessionById(safeId, storage);
@@ -268,14 +262,40 @@ function registerProfilesService({ ipcMain, storage, security, appState }) {
       writeAllProfiles(storage, profiles);
     }
     return res;
-  });
+  };
 
-  ipcMain.handle('close-all-profiles', async () => {
+  const handleCloseAll = async () => {
     requireSessionUser(storage, appState);
     const res = await appState.closeAllActiveSessions(storage);
     const profiles = readAllProfiles(storage).map((p) => ({ ...p, status: 'idle' }));
     writeAllProfiles(storage, profiles);
     return res;
+  };
+
+  ipcMain.handle('profiles-get-all', handleGetAll);
+  ipcMain.handle('profiles-create', handleCreate);
+  ipcMain.handle('profiles-update', handleUpdate);
+  ipcMain.handle('profiles-clone', handleClone);
+  ipcMain.handle('profiles-delete', handleDelete);
+  ipcMain.handle('profiles-launch', handleLaunch);
+  ipcMain.handle('profiles-close', handleClose);
+  ipcMain.handle('profiles-close-all', handleCloseAll);
+
+  ipcMain.handle('get-profiles', handleGetAll);
+  ipcMain.handle('create-profile', handleCreate);
+  ipcMain.handle('update-profile', handleUpdate);
+  ipcMain.handle('clone-profile', handleClone);
+  ipcMain.handle('delete-profile', handleDelete);
+  ipcMain.handle('launch-profile', handleLaunch);
+  ipcMain.handle('close-profile', handleClose);
+  ipcMain.handle('close-all-profiles', handleCloseAll);
+
+  ipcMain.handle('export-profile-cookies', (_event, rawId) => {
+    requireSessionUser(storage, appState);
+    const safeId = security.sanitizeSafeId(rawId);
+    const profile = readAllProfiles(storage).find((p) => p.id === safeId);
+    if (!profile) throw new Error('Perfil não encontrado.');
+    return JSON.stringify(profile.cookies || [], null, 2);
   });
 }
 

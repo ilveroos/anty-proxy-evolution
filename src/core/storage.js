@@ -1,7 +1,7 @@
 const path = require('path');
 const fs = require('fs');
 const crypto = require('crypto');
-const { app } = require('electron');
+const { app, safeStorage } = require('electron');
 
 const USER_DATA_DIR = app.getPath('userData');
 const DB_PATH = path.join(USER_DATA_DIR, 'profiles_db.json');
@@ -20,12 +20,21 @@ const DEFAULT_PLANS = [
   { id: 'quarterly', name: 'Trimestral', priceBrl: 119.9, durationDays: 90, maxProfiles: 150, maxConcurrent: 10, active: true },
   { id: 'semiannual', name: 'Semestral', priceBrl: 199.9, durationDays: 180, maxProfiles: 500, maxConcurrent: 20, active: true },
   { id: 'annual', name: 'Anual', priceBrl: 299.9, durationDays: 365, maxProfiles: 1000, maxConcurrent: 50, active: true },
-  { id: 'lifetime', name: 'Vitalício', priceBrl: 150, durationDays: null, maxProfiles: 999999, maxConcurrent: 999, active: true }
+  { id: 'lifetime', name: 'Vitalício', priceBrl: 2000, durationDays: null, maxProfiles: 999999, maxConcurrent: 999, active: true }
 ];
+
+const DEFAULT_BAT_SCRIPTS = {
+  'fix-proxy.bat': '@echo off\r\nnetsh winhttp reset proxy\r\necho Proxy do sistema resetado.\r\n',
+  'fix-ssl.bat': '@echo off\r\ncertutil -pulse >nul 2>&1\r\necho Certificados verificados.\r\n',
+  'flush-dns.bat': '@echo off\r\nipconfig /flushdns\r\n',
+  'repair.bat': '@echo off\r\nipconfig /flushdns >nul 2>&1\r\necho Reparacao concluida.\r\n',
+  'install-deps.bat': '@echo off\r\nnpx --yes playwright-core install chromium\r\n'
+};
 
 let currentSession = null;
 
 function ensureDir(dirPath) {
+  if (!dirPath) return;
   if (!fs.existsSync(dirPath)) {
     fs.mkdirSync(dirPath, { recursive: true });
   }
@@ -33,45 +42,45 @@ function ensureDir(dirPath) {
 
 function writeAtomic(filePath, content) {
   ensureDir(path.dirname(filePath));
-  const tmp = `${filePath}.tmp.${process.pid}.${Date.now()}`;
-  fs.writeFileSync(tmp, content, 'utf-8');
-  fs.renameSync(tmp, filePath);
+  const tempFile = `${filePath}.tmp.${process.pid}.${Date.now()}.${crypto.randomBytes(3).toString('hex')}`;
+  fs.writeFileSync(tempFile, String(content ?? ''), 'utf-8');
+  fs.renameSync(tempFile, filePath);
 }
 
 function readJsonSafe(filePath, fallback) {
-  if (!fs.existsSync(filePath)) return fallback;
+  if (!filePath || !fs.existsSync(filePath)) {
+    return typeof fallback === 'function' ? fallback() : fallback;
+  }
   try {
-    return JSON.parse(fs.readFileSync(filePath, 'utf-8'));
+    const raw = fs.readFileSync(filePath, 'utf-8');
+    return JSON.parse(raw);
   } catch {
-    return fallback;
+    return typeof fallback === 'function' ? fallback() : fallback;
   }
 }
 
 function getProfileStorageDir(profileId) {
   const safeId = String(profileId || '').replace(/[^a-zA-Z0-9_-]/g, '');
-  if (!safeId) throw new Error('ID de perfil inválido.');
-  const dir = path.join(PROFILES_STORAGE_DIR, safeId);
-  ensureDir(dir);
-  return dir;
+  if (!safeId) {
+    throw new Error('ID de perfil inválido para diretório de armazenamento.');
+  }
+  const targetDir = path.join(PROFILES_STORAGE_DIR, safeId);
+  ensureDir(targetDir);
+  return targetDir;
 }
 
 function getScriptsDir(resolveAssetPath) {
-  return resolveAssetPath('scripts');
+  if (typeof resolveAssetPath === 'function') {
+    return resolveAssetPath('scripts');
+  }
+  return path.join(__dirname, '..', '..', 'scripts');
 }
 
 function ensureScripts(resolveAssetPath) {
   const scriptsDir = getScriptsDir(resolveAssetPath);
   ensureDir(scriptsDir);
 
-  const defaults = {
-    'fix-proxy.bat': '@echo off\r\nnetsh winhttp reset proxy\r\necho Proxy do sistema resetado.\r\n',
-    'fix-ssl.bat': '@echo off\r\ncertutil -pulse >nul 2>&1\r\necho Certificados verificados.\r\n',
-    'flush-dns.bat': '@echo off\r\nipconfig /flushdns\r\n',
-    'repair.bat': '@echo off\r\nipconfig /flushdns >nul 2>&1\r\necho Reparacao concluida.\r\n',
-    'install-deps.bat': '@echo off\r\nnpx --yes playwright-core install chromium\r\n'
-  };
-
-  for (const [fileName, content] of Object.entries(defaults)) {
+  for (const [fileName, content] of Object.entries(DEFAULT_BAT_SCRIPTS)) {
     const targetPath = path.join(scriptsDir, fileName);
     if (!fs.existsSync(targetPath)) {
       fs.writeFileSync(targetPath, content, 'utf-8');
@@ -79,15 +88,35 @@ function ensureScripts(resolveAssetPath) {
   }
 }
 
+function buildInitialLicenseState() {
+  return {
+    activeLicense: null,
+    revokedKeys: [],
+    blockedUsers: [],
+    activationHistory: [],
+    generatedKeys: [],
+    lastRemoteSyncAt: null,
+    offlineGraceDays: 7
+  };
+}
+
 function ensureCoreStorage(resolveAssetPath) {
   ensureDir(USER_DATA_DIR);
   ensureDir(PROFILES_STORAGE_DIR);
   ensureScripts(resolveAssetPath);
 
-  if (!fs.existsSync(DB_PATH)) writeAtomic(DB_PATH, JSON.stringify([], null, 2));
-  if (!fs.existsSync(NETWORK_NODES_PATH)) writeAtomic(NETWORK_NODES_PATH, JSON.stringify([], null, 2));
-  if (!fs.existsSync(CHAT_STORAGE_PATH)) writeAtomic(CHAT_STORAGE_PATH, JSON.stringify({}, null, 2));
-  if (!fs.existsSync(PLANS_CONFIG_PATH)) writeAtomic(PLANS_CONFIG_PATH, JSON.stringify(DEFAULT_PLANS, null, 2));
+  if (!fs.existsSync(DB_PATH)) {
+    writeAtomic(DB_PATH, JSON.stringify([], null, 2));
+  }
+  if (!fs.existsSync(NETWORK_NODES_PATH)) {
+    writeAtomic(NETWORK_NODES_PATH, JSON.stringify([], null, 2));
+  }
+  if (!fs.existsSync(CHAT_STORAGE_PATH)) {
+    writeAtomic(CHAT_STORAGE_PATH, JSON.stringify({}, null, 2));
+  }
+  if (!fs.existsSync(PLANS_CONFIG_PATH)) {
+    writeAtomic(PLANS_CONFIG_PATH, JSON.stringify(DEFAULT_PLANS, null, 2));
+  }
   if (!fs.existsSync(TOOLS_STATE_PATH)) {
     writeAtomic(
       TOOLS_STATE_PATH,
@@ -95,26 +124,12 @@ function ensureCoreStorage(resolveAssetPath) {
     );
   }
   if (!fs.existsSync(LICENSE_CACHE_PATH)) {
-    writeAtomic(
-      LICENSE_CACHE_PATH,
-      JSON.stringify(
-        {
-          activeLicense: null,
-          revokedKeys: [],
-          blockedUsers: [],
-          activationHistory: [],
-          generatedKeys: [],
-          lastRemoteSyncAt: null,
-          offlineGraceDays: 7
-        },
-        null,
-        2
-      )
-    );
+    writeAtomic(LICENSE_CACHE_PATH, JSON.stringify(buildInitialLicenseState(), null, 2));
   }
   if (!fs.existsSync(LOCAL_USERS_PATH)) {
     const salt = crypto.randomBytes(16).toString('hex');
-    const hash = crypto.scryptSync(crypto.randomBytes(16).toString('hex'), salt, 64).toString('hex');
+    const randomInitialSecret = crypto.randomBytes(16).toString('hex');
+    const passwordHash = crypto.scryptSync(randomInitialSecret, salt, 64).toString('hex');
     writeAtomic(
       LOCAL_USERS_PATH,
       JSON.stringify(
@@ -123,7 +138,7 @@ function ensureCoreStorage(resolveAssetPath) {
             id: 1,
             username: 'local_operator',
             salt,
-            passwordHash: hash,
+            passwordHash,
             role: 'user',
             plan: 'trial',
             max_profiles: 5,
@@ -139,28 +154,79 @@ function ensureCoreStorage(resolveAssetPath) {
 }
 
 function saveSession(sessionData) {
-  currentSession = sessionData;
-  writeAtomic(SESSION_PATH, JSON.stringify(sessionData, null, 2));
+  currentSession = sessionData
+    ? {
+        token: String(sessionData.token || ''),
+        user: sessionData.user ? { ...sessionData.user } : null
+      }
+    : null;
+
+  try {
+    if (!safeStorage.isEncryptionAvailable()) {
+      if (fs.existsSync(SESSION_PATH)) fs.unlinkSync(SESSION_PATH);
+      return;
+    }
+
+    const encryptedToken = safeStorage.encryptString(String(sessionData?.token || '')).toString('base64');
+    writeAtomic(
+      SESSION_PATH,
+      JSON.stringify(
+        {
+          version: 1,
+          user: sessionData?.user || null,
+          tokenEncrypted: encryptedToken
+        },
+        null,
+        2
+      )
+    );
+  } catch {
+    try {
+      if (fs.existsSync(SESSION_PATH)) fs.unlinkSync(SESSION_PATH);
+    } catch {}
+  }
 }
 
 function loadSavedSession() {
   const parsed = readJsonSafe(SESSION_PATH, null);
-  if (parsed && parsed.token && parsed.user) {
-    currentSession = parsed;
-    return currentSession;
-  }
+  try {
+    if (
+      parsed?.version === 1 &&
+      parsed?.tokenEncrypted &&
+      parsed?.user &&
+      safeStorage.isEncryptionAvailable()
+    ) {
+      const token = safeStorage.decryptString(Buffer.from(parsed.tokenEncrypted, 'base64'));
+      if (token) {
+        currentSession = { token, user: parsed.user };
+        return { token, user: { ...parsed.user } };
+      }
+    }
+  } catch {}
+
+  try {
+    if (fs.existsSync(SESSION_PATH)) fs.unlinkSync(SESSION_PATH);
+  } catch {}
+
+  currentSession = null;
   return null;
 }
 
 function clearSavedSession() {
   currentSession = null;
   if (fs.existsSync(SESSION_PATH)) {
-    try { fs.unlinkSync(SESSION_PATH); } catch {}
+    try {
+      fs.unlinkSync(SESSION_PATH);
+    } catch {}
   }
 }
 
 function getCurrentSession() {
-  return currentSession;
+  if (!currentSession) return null;
+  return {
+    token: String(currentSession.token || ''),
+    user: currentSession.user ? { ...currentSession.user } : null
+  };
 }
 
 module.exports = {

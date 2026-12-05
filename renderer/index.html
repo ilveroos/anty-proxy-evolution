@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; connect-src 'self' http://127.0.0.1:11434 https://anty-remote-api.harrisonkauandasilva.workers.dev; object-src 'none'; base-uri 'self'; frame-src 'none';" />
   <title>Anty Proxy — Evolution</title>
   <link rel="stylesheet" href="style.css" />
 </head>
@@ -77,6 +78,10 @@
           <label for="authPassword">Senha</label>
           <input id="authPassword" type="password" placeholder="Digite sua senha" required />
         </div>
+        <div id="registerWhatsappField" class="field hidden">
+          <label for="authWhatsapp">WhatsApp com DDD (opcional)</label>
+          <input id="authWhatsapp" type="text" placeholder="Ex: 41999999999" />
+        </div>
         <button id="authSubmitBtn" type="submit" class="btn-red full" data-i18n="btn_login">
           Conectar ao Painel
         </button>
@@ -115,7 +120,6 @@
           <img src="../icons/discord.svg" alt="" class="svg-icon" />
           <span data-i18n="nav_plans">Planos &amp; KEY</span>
         </button>
-        <!-- Visível e permitido apenas para harry / 2305 -->
         <button id="navAdminBtn" type="button" class="nav-item hidden" data-page="admin">
           <img src="../icons/suporte.svg" alt="" class="svg-icon" />
           <span data-i18n="nav_admin">Administração</span>
@@ -405,7 +409,7 @@
         </div>
       </div>
 
-      <!-- PÁGINA 4: ADMINISTRAÇÃO (SOMENTE harry / 2305) -->
+      <!-- PÁGINA 4: ADMINISTRAÇÃO -->
       <div id="page-admin" class="page">
         <div class="page-head">
           <div>
@@ -575,7 +579,6 @@
           </div>
         </div>
 
-        <!-- Ferramentas restritas: exibidas apenas quando autenticado como admin -->
         <div id="adminRestrictedToolsBox" class="surface-card red-border hidden">
           <h3>Ferramentas Restritas (Administrador)</h3>
           <p class="subtext">Ações privilegiadas de limpeza de sessões e cache local de licença.</p>

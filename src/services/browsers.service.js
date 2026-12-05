@@ -1,6 +1,7 @@
 const path = require('path');
 const fs = require('fs');
 const { spawn } = require('child_process');
+const { dialog } = require('electron');
 const { chromium } = require('playwright-core');
 
 const KNOWN_WINDOWS_BROWSERS = [
@@ -172,7 +173,6 @@ async function launchChromiumIsolated(profile, storageDir, startUrl, security, a
     throw new Error('Configuração de proxy/VPN inválida.');
   }
 
-  // Sem --no-sandbox para preservar o isolamento padrão do navegador no Windows
   const args = [
     `--window-size=${width},${height}`,
     '--proxy-bypass-list=<-loopback>'
@@ -303,12 +303,14 @@ function launchTorBrowserProfile(profile, storageDir, appState, storage) {
   return { ok: true, id: profile.id, engine: 'tor' };
 }
 
-function registerBrowsersService({ ipcMain, dialog, appState }) {
+function registerBrowsersService({ ipcMain, dialog: injectedDialog, appState }) {
+  const dlg = injectedDialog || dialog;
+
   ipcMain.handle('detect-browsers', () => detectInstalledBrowsers());
 
-  ipcMain.handle('dialog-pick-browser', async () => {
+  const pickHandler = async () => {
     const win = appState.getMainWindow();
-    const res = await dialog.showOpenDialog(win, {
+    const res = await dlg.showOpenDialog(win, {
       title: 'Selecionar Executável do Navegador',
       properties: ['openFile'],
       filters: [
@@ -320,7 +322,10 @@ function registerBrowsersService({ ipcMain, dialog, appState }) {
       return { canceled: true, executablePath: '' };
     }
     return { canceled: false, executablePath: res.filePaths[0] };
-  });
+  };
+
+  ipcMain.handle('pick-browser-executable', pickHandler);
+  ipcMain.handle('dialog-pick-browser', pickHandler);
 
   return {
     detectInstalledBrowsers,

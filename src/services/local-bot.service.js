@@ -29,7 +29,7 @@ const KNOWLEDGE_BASE = [
   },
   {
     id: 'admin',
-    keywords: ['admin', 'administracao', 'administração', 'harry', '2305', 'revogar', 'bloquear'],
+    keywords: ['admin', 'administracao', 'administração', 'harry', 'revogar', 'bloquear'],
     answer:
       'As funções administrativas (gerar/revogar KEYs, bloquear usuários, exportar registros e gerenciar mensagens de suporte) são restritas ao administrador autenticado.'
   },

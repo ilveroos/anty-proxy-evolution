@@ -2,7 +2,7 @@
   "name": "anty-proxy-evolution",
   "version": "2.0.0",
   "description": "Gerenciador de perfis isolados, multi-navegadores, VPN/Proxy, licenças e assistente local",
-  "main": "src/main.js",
+  "main": "main.js",
   "scripts": {
     "start": "electron .",
     "pack": "electron-builder --dir",
@@ -16,6 +16,8 @@
       "buildResources": "build"
     },
     "files": [
+      "main.js",
+      "preload.js",
       "src/**/*",
       "renderer/**/*",
       "icon.ico",

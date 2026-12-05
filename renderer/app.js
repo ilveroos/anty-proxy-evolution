@@ -2,6 +2,12 @@
    ANTY PROXY — EVOLUTION | RENDERER CONTROLLER (renderer/app.js)
    ========================================================================== */
 
+function escapeHTML(value) {
+  return String(value ?? '').replace(/[&<>"']/g, (char) => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+  }[char]));
+}
+
 const api = window.antyAPI;
 
 const SUPPORTED_BROWSER_ICONS = new Set([
@@ -41,7 +47,6 @@ const state = {
 };
 
 const el = {
-  // Boot & Topbar
   bootSplash: document.getElementById('bootSplash'),
   bootStatus: document.getElementById('bootStatus'),
   bootProgressBar: document.getElementById('bootProgressBar'),
@@ -56,17 +61,17 @@ const el = {
   runningIndicator: document.getElementById('runningIndicator'),
   runningCountText: document.getElementById('runningCountText'),
 
-  // Auth
   authView: document.getElementById('authView'),
   tabLogin: document.getElementById('tabLogin'),
   tabRegister: document.getElementById('tabRegister'),
   authForm: document.getElementById('authForm'),
   authUsername: document.getElementById('authUsername'),
   authPassword: document.getElementById('authPassword'),
+  registerWhatsappField: document.getElementById('registerWhatsappField'),
+  authWhatsapp: document.getElementById('authWhatsapp'),
   authSubmitBtn: document.getElementById('authSubmitBtn'),
   authFeedback: document.getElementById('authFeedback'),
 
-  // Shell & Navigation
   appShell: document.getElementById('appShell'),
   sidebarUsername: document.getElementById('sidebarUsername'),
   sidebarPlan: document.getElementById('sidebarPlan'),
@@ -77,7 +82,6 @@ const el = {
   pages: Array.from(document.querySelectorAll('.page')),
   globalFeedback: document.getElementById('globalFeedback'),
 
-  // Perfis
   profileSearch: document.getElementById('profileSearch'),
   btnCloseAll: document.getElementById('btnCloseAll'),
   btnOpenNewProfile: document.getElementById('btnOpenNewProfile'),
@@ -108,7 +112,6 @@ const el = {
   profCanvasNoise: document.getElementById('profCanvasNoise'),
   profilesGrid: document.getElementById('profilesGrid'),
 
-  // Rede (VPN & Proxy)
   btnRefreshFreeNodes: document.getElementById('btnRefreshFreeNodes'),
   externalNodeForm: document.getElementById('externalNodeForm'),
   extNodeLabel: document.getElementById('extNodeLabel'),
@@ -125,14 +128,12 @@ const el = {
   freeNodesList: document.getElementById('freeNodesList'),
   externalNodesList: document.getElementById('externalNodesList'),
 
-  // Planos & Licenças
   btnSyncLicense: document.getElementById('btnSyncLicense'),
   plansGrid: document.getElementById('plansGrid'),
   redeemKeyForm: document.getElementById('redeemKeyForm'),
   licenseKeyInput: document.getElementById('licenseKeyInput'),
   licenseStatusBox: document.getElementById('licenseStatusBox'),
 
-  // Administração
   btnExportJson: document.getElementById('btnExportJson'),
   btnExportCsv: document.getElementById('btnExportCsv'),
   btnRefreshAdmin: document.getElementById('btnRefreshAdmin'),
@@ -152,7 +153,6 @@ const el = {
   adminExportOutput: document.getElementById('adminExportOutput'),
   adminRecordsGrid: document.getElementById('adminRecordsGrid'),
 
-  // Ollama & Tradutor
   ollamaModelSelect: document.getElementById('ollamaModelSelect'),
   btnCheckOllama: document.getElementById('btnCheckOllama'),
   ollamaStatusBanner: document.getElementById('ollamaStatusBanner'),
@@ -164,7 +164,6 @@ const el = {
   translateSourceText: document.getElementById('translateSourceText'),
   translateResultText: document.getElementById('translateResultText'),
 
-  // Ferramentas, Sobre & Suporte
   btnRunAutoSetup: document.getElementById('btnRunAutoSetup'),
   adminRestrictedToolsBox: document.getElementById('adminRestrictedToolsBox'),
   toolsConsole: document.getElementById('toolsConsole'),
@@ -178,14 +177,9 @@ const el = {
   supportInput: document.getElementById('supportInput')
 };
 
-/* ==========================================================================
-   HELPERS DE PERMISSÃO, FORMATAÇÃO E FEEDBACK
-   ========================================================================== */
-
 function isCurrentUserAdmin() {
   return Boolean(
     state.user &&
-    String(state.user.username || '').toLowerCase() === 'harry' &&
     state.user.role === 'admin' &&
     state.user.adminVerified === true
   );
@@ -228,10 +222,6 @@ function setBoxText(box, text) {
   box.classList.remove('hidden');
   box.textContent = text;
 }
-
-/* ==========================================================================
-   BOOT, IDIOMA E NAVEGAÇÃO
-   ========================================================================== */
 
 function runBoot() {
   const steps = [
@@ -292,10 +282,6 @@ function navigateTo(pageName) {
   }
   if (targetPage === 'ollama') checkOllama().catch(() => {});
 }
-
-/* ==========================================================================
-   PERFIS & NAVEGADORES
-   ========================================================================== */
 
 function resolveBrandIcon(profile) {
   if (profile.brandIcon && profile.brandIcon !== 'auto') return profile.brandIcon;
@@ -465,22 +451,22 @@ function renderProfiles() {
     const top = document.createElement('div');
     top.className = 'profile-top';
     top.innerHTML = `
-      <img src="../icons/${iconFile}" alt="" class="profile-ico" />
+      <img src="../icons/${escapeHTML(iconFile)}" alt="" class="profile-ico" />
       <div>
-        <h4>${prof.name} ${isRunning ? '• ATIVO' : ''}</h4>
-        <div class="subtext">${prof.browserName || prof.browserId || 'Chromium'} • ${prof.startUrl || 'https://whoer.net'}</div>
-        <div class="subtext">Último uso: ${formatDateTime(prof.lastUsedAt)} • ${cookieCount} cookie(s)</div>
+        <h4>${escapeHTML(prof.name)} ${isRunning ? '• ATIVO' : ''}</h4>
+        <div class="subtext">${escapeHTML(prof.browserName || prof.browserId || 'Chromium')} • ${escapeHTML(prof.startUrl || 'https://whoer.net')}</div>
+        <div class="subtext">Último uso: ${escapeHTML(formatDateTime(prof.lastUsedAt))} • ${cookieCount} cookie(s)</div>
       </div>
     `;
 
     const meta = document.createElement('div');
     meta.className = 'profile-meta';
     meta.innerHTML = `
-      <span class="tag">${prof.proxy ? prof.proxy : 'Conexão Direta'}</span>
-      <span class="tag">${prof.locale || 'pt-BR'} (${prof.timezone || 'America/Sao_Paulo'})</span>
-      <span class="tag">${prof.viewport?.width || 1440}x${prof.viewport?.height || 900}</span>
+      <span class="tag">${escapeHTML(prof.proxy ? prof.proxy : 'Conexão Direta')}</span>
+      <span class="tag">${escapeHTML(prof.locale || 'pt-BR')} (${escapeHTML(prof.timezone || 'America/Sao_Paulo')})</span>
+      <span class="tag">${escapeHTML(prof.viewport?.width || 1440)}x${escapeHTML(prof.viewport?.height || 900)}</span>
       <span class="tag">${prof.webrtcMode === 'allow' ? 'WebRTC Padrão' : 'WebRTC UDP Bloqueado'}</span>
-      ${prof.notes ? `<span class="tag">${prof.notes}</span>` : ''}
+      ${prof.notes ? `<span class="tag">${escapeHTML(prof.notes)}</span>` : ''}
     `;
 
     const actions = document.createElement('div');
@@ -538,7 +524,7 @@ function renderProfiles() {
       try {
         await api.cloneProfile(prof.id);
         await loadProfiles();
-        showAlert(el.globalFeedback, `Perfil "${prof.name}" clonado.`, 'ok');
+        showAlert(el.globalFeedback, `Perfil "${escapeHTML(prof.name)}" clonado.`, 'ok');
       } catch (err) {
         showAlert(el.globalFeedback, err.message || 'Erro ao duplicar perfil.', 'err');
       }
@@ -553,7 +539,7 @@ function renderProfiles() {
         await api.deleteProfile(prof.id);
         state.runningIds.delete(prof.id);
         await loadProfiles();
-        showAlert(el.globalFeedback, `Perfil "${prof.name}" excluído.`, 'ok');
+        showAlert(el.globalFeedback, `Perfil "${escapeHTML(prof.name)}" excluído.`, 'ok');
       } catch (err) {
         showAlert(el.globalFeedback, err.message || 'Erro ao excluir perfil.', 'err');
       }
@@ -573,10 +559,6 @@ async function loadProfiles() {
   renderProfiles();
 }
 
-/* ==========================================================================
-   VPN & PROXY
-   ========================================================================== */
-
 function renderNodeGroup(container, nodes, removable) {
   container.innerHTML = '';
   if (!nodes.length) {
@@ -594,8 +576,8 @@ function renderNodeGroup(container, nodes, removable) {
 
     row.innerHTML = `
       <div>
-        <strong>[${n.country}] ${n.label}</strong>
-        <div class="subtext">${n.proxyString} • ${String(n.protocol || 'http').toUpperCase()}</div>
+        <strong>[${escapeHTML(n.country)}] ${escapeHTML(n.label)}</strong>
+        <div class="subtext">${escapeHTML(n.proxyString)} • ${escapeHTML(String(n.protocol || 'http').toUpperCase())}</div>
         <div class="subtext">${statusInfo}</div>
       </div>
     `;
@@ -658,10 +640,6 @@ async function loadNetwork() {
   renderNodeGroup(el.externalNodesList, state.networkNodes.external || [], true);
 }
 
-/* ==========================================================================
-   PLANOS & ADMINISTRAÇÃO
-   ========================================================================== */
-
 async function loadPlans() {
   state.plans = await api.getPlans();
   el.plansGrid.innerHTML = '';
@@ -675,7 +653,7 @@ async function loadPlans() {
     const concText = plan.maxConcurrent >= 999 ? 'Ilimitadas' : `${plan.maxConcurrent} simultânea(s)`;
 
     pCard.innerHTML = `
-      <h3>${plan.name}</h3>
+      <h3>${escapeHTML(plan.name)}</h3>
       <p class="subtext">Valor: R$ ${Number(plan.priceBrl || 0).toFixed(2)} • Duração: ${durText}</p>
       <p class="subtext">Limite de Perfis: ${profText} • Sessões: ${concText}</p>
     `;
@@ -700,32 +678,33 @@ async function loadAdmin() {
   const users = data.users || [];
   const history = data.activationHistory || [];
 
-  const keysHtml = keys.map((k) =>
-    `<div class="list-item">
+  const keysHtml = keys.map((k) => {
+    const statusLabel = k.status || (k.revoked ? 'revoked' : 'active');
+    return `<div class="list-item">
       <div>
-        <strong>${k.key}</strong>
-        <div class="subtext">Plano: ${k.planName || k.planId} • Status: ${k.status} • Preço: R$ ${Number(k.priceBrl || 0).toFixed(2)}</div>
-        <div class="subtext">Usos: ${k.activationsUsed}/${k.maxActivations} • Criada: ${formatDateTime(k.createdAt)}</div>
+        <strong>${escapeHTML(k.key)}</strong>
+        <div class="subtext">Plano: ${escapeHTML(k.planName || k.planId)} • Status: ${escapeHTML(statusLabel)}</div>
+        <div class="subtext">Usos: ${Number(k.activationsUsed || 0)}/${Number(k.maxActivations || 1)} • Criada: ${escapeHTML(formatDateTime(k.createdAt))}</div>
       </div>
-    </div>`
-  ).join('') || '<p class="subtext">Nenhuma key registrada.</p>';
+    </div>`;
+  }).join('') || '<p class="subtext">Nenhuma key registrada.</p>';
 
   const usersHtml = users.map((u) =>
     `<div class="list-item">
       <div>
-        <strong>${u.username}</strong>
-        <div class="subtext">Plano: ${u.plan} • Status: ${u.blocked ? 'Bloqueado' : 'Ativo'}</div>
-        <div class="subtext">Expira em: ${u.expiresAt ? formatDateTime(u.expiresAt) : 'Sem expiração / Vitalício'}</div>
+        <strong>${escapeHTML(u.username)}</strong>
+        <div class="subtext">Plano: ${escapeHTML(u.planName || u.plan)} • Status: ${u.blocked ? 'Bloqueado' : 'Ativo'}</div>
+        <div class="subtext">Expira em: ${escapeHTML(u.expiresAt ? formatDateTime(u.expiresAt) : 'Sem expiração / Vitalício')}</div>
       </div>
     </div>`
-  ).join('') || '<p class="subtext">Sem usuários locais.</p>';
+  ).join('') || '<p class="subtext">Sem usuários registrados.</p>';
 
   const histHtml = history.map((h) =>
     `<div class="list-item">
       <div>
-        <strong>${h.username}</strong>
-        <div class="subtext">Key: ${h.key} • Plano: ${h.planId}</div>
-        <div class="subtext">Data: ${formatDateTime(h.activatedAt || h.timestamp)}</div>
+        <strong>${escapeHTML(h.username)}</strong>
+        <div class="subtext">Key: ${escapeHTML(h.key)} • Plano: ${escapeHTML(h.planId)}</div>
+        <div class="subtext">Data: ${escapeHTML(formatDateTime(h.activatedAt || h.timestamp))}</div>
       </div>
     </div>`
   ).join('') || '<p class="subtext">Sem ativações registradas.</p>';
@@ -745,10 +724,6 @@ async function loadAdmin() {
     </div>
   `;
 }
-
-/* ==========================================================================
-   OLLAMA, TRADUTOR & SUPORTE
-   ========================================================================== */
 
 async function checkOllama() {
   const res = await api.ollamaHealth();
@@ -792,20 +767,19 @@ function renderOllamaChat() {
 }
 
 async function loadSupportMessages() {
-  const res = await api.chatGetMessages(state.user?.username);
-  el.supportMessages.innerHTML = '';
-  (res.messages || []).forEach((m) => {
-    const div = document.createElement('div');
-    div.className = `msg-bubble ${m.sender === 'user' ? 'msg-user' : 'msg-bot'}`;
-    div.textContent = `${m.senderName ? `${m.senderName}: ` : ''}${m.text}`;
-    el.supportMessages.appendChild(div);
-  });
-  el.supportMessages.scrollTop = el.supportMessages.scrollHeight;
+  if (!state.user) return;
+  try {
+    const res = await api.chatGetMessages(state.user.username);
+    el.supportMessages.innerHTML = '';
+    (res.messages || []).forEach((m) => {
+      const div = document.createElement('div');
+      div.className = `msg-bubble ${m.sender === 'user' ? 'msg-user' : 'msg-bot'}`;
+      div.textContent = `${m.senderName ? `${m.senderName}: ` : ''}${m.text}`;
+      el.supportMessages.appendChild(div);
+    });
+    el.supportMessages.scrollTop = el.supportMessages.scrollHeight;
+  } catch {}
 }
-
-/* ==========================================================================
-   REGISTRO DE EVENTOS
-   ========================================================================== */
 
 el.btnLangToggle?.addEventListener('click', () => {
   applyLanguage(state.lang === 'pt-BR' ? 'en' : 'pt-BR');
@@ -834,6 +808,7 @@ el.tabLogin.addEventListener('click', () => {
   state.authMode = 'login';
   el.tabLogin.classList.add('active');
   el.tabRegister.classList.remove('active');
+  el.registerWhatsappField?.classList.add('hidden');
   el.authSubmitBtn.textContent = 'Conectar ao Painel';
   hideAlert(el.authFeedback);
 });
@@ -842,6 +817,7 @@ el.tabRegister.addEventListener('click', () => {
   state.authMode = 'register';
   el.tabRegister.classList.add('active');
   el.tabLogin.classList.remove('active');
+  el.registerWhatsappField?.classList.remove('hidden');
   el.authSubmitBtn.textContent = 'Criar Conta';
   hideAlert(el.authFeedback);
 });
@@ -851,10 +827,12 @@ el.authForm.addEventListener('submit', async (e) => {
   hideAlert(el.authFeedback);
   const username = el.authUsername.value.trim();
   const password = el.authPassword.value;
+  const whatsapp = el.authWhatsapp?.value.trim() || '';
 
   if (state.authMode === 'register') {
-    const res = await api.register({ username, password });
+    const res = await api.register({ username, password, whatsapp });
     if (res.ok) {
+      if (el.authWhatsapp) el.authWhatsapp.value = '';
       showAlert(el.authFeedback, res.message || 'Conta criada com sucesso.', 'ok');
       el.tabLogin.click();
     } else {
@@ -969,7 +947,6 @@ el.btnCloseAll.addEventListener('click', async () => {
   await loadProfiles();
 });
 
-// Rede
 el.externalNodeForm?.addEventListener('submit', async (e) => {
   e.preventDefault();
   try {
@@ -1023,7 +1000,6 @@ el.btnQuickTest?.addEventListener('click', async () => {
   }
 });
 
-// Planos & Licenças
 el.redeemKeyForm?.addEventListener('submit', async (e) => {
   e.preventDefault();
   const res = await api.redeemKey({ key: el.licenseKeyInput.value.trim() });
@@ -1033,7 +1009,7 @@ el.redeemKeyForm?.addEventListener('submit', async (e) => {
     renderShellState();
     setBoxText(
       el.licenseStatusBox,
-      `${res.message || 'KEY ativada.'}\nPlano: ${res.user.planName}\nValidade: ${res.user.expiresAt ? formatDateTime(res.user.expiresAt) : 'Vitalício'}`
+      `${res.message || 'KEY ativada.'}\nPlano: ${res.user.planName}\nValidade: ${res.user.licenseExpiresAt ? formatDateTime(res.user.licenseExpiresAt) : 'Vitalício'}`
     );
   } else {
     setBoxText(el.licenseStatusBox, res.error || 'Falha ao ativar KEY.');
@@ -1054,46 +1030,57 @@ el.btnSyncLicense?.addEventListener('click', async () => {
   }
 });
 
-// Administração
 el.adminGenKeyForm?.addEventListener('submit', async (e) => {
   e.preventDefault();
-  const res = await api.adminGenerateKey({
-    planId: el.adminKeyPlan.value,
-    priceBrl: el.adminKeyPrice.value,
-    durationDays: el.adminKeyDuration.value,
-    keyValidDays: el.adminKeyValidDays.value,
-    maxActivations: el.adminKeyActivations.value,
-    description: el.adminKeyDesc.value
-  });
-  setBoxText(
-    el.adminGeneratedOutput,
-    res.ok
-      ? `KEY gerada com sucesso:\n${res.key}\nPlano: ${res.record?.planName || el.adminKeyPlan.value}`
-      : (res.error || 'Erro ao gerar KEY.')
-  );
-  await loadAdmin();
+  try {
+    const res = await api.adminGenerateKey({
+      planId: el.adminKeyPlan.value,
+      priceBrl: el.adminKeyPrice.value,
+      durationDays: el.adminKeyDuration.value,
+      keyValidDays: el.adminKeyValidDays.value,
+      maxActivations: el.adminKeyActivations.value,
+      description: el.adminKeyDesc.value
+    });
+    setBoxText(
+      el.adminGeneratedOutput,
+      res.ok
+        ? `KEY gerada com sucesso:\n${res.key}\nPlano: ${res.record?.planName || el.adminKeyPlan.value}`
+        : (res.error || 'Erro ao gerar KEY.')
+    );
+    await loadAdmin();
+  } catch (err) {
+    setBoxText(el.adminGeneratedOutput, `Erro: ${err.message || 'Falha ao gerar KEY.'}`);
+  }
 });
 
 el.adminRevokeForm?.addEventListener('submit', async (e) => {
   e.preventDefault();
-  const res = await api.adminRevokeKey({ key: el.adminRevokeKeyInput.value.trim() });
-  setBoxText(el.adminExportOutput, res.ok ? `KEY revogada: ${res.key}` : (res.error || 'Falha ao revogar KEY.'));
-  el.adminRevokeKeyInput.value = '';
-  await loadAdmin();
+  try {
+    const res = await api.adminRevokeKey({ key: el.adminRevokeKeyInput.value.trim() });
+    setBoxText(el.adminExportOutput, res.ok ? `KEY revogada: ${res.key}` : (res.error || 'Falha ao revogar KEY.'));
+    el.adminRevokeKeyInput.value = '';
+    await loadAdmin();
+  } catch (err) {
+    setBoxText(el.adminExportOutput, `Erro: ${err.message || 'Falha ao revogar KEY.'}`);
+  }
 });
 
 el.adminBlockUserForm?.addEventListener('submit', async (e) => {
   e.preventDefault();
-  const res = await api.adminToggleBlockUser({
-    username: el.adminBlockUsernameInput.value.trim(),
-    blocked: el.adminBlockAction.value === 'true'
-  });
-  setBoxText(
-    el.adminExportOutput,
-    `Usuário "${res.username}" agora está ${res.blocked ? 'BLOQUEADO' : 'DESBLOQUEADO'}.`
-  );
-  el.adminBlockUsernameInput.value = '';
-  await loadAdmin();
+  try {
+    const res = await api.adminToggleBlockUser({
+      username: el.adminBlockUsernameInput.value.trim(),
+      blocked: el.adminBlockAction.value === 'true'
+    });
+    setBoxText(
+      el.adminExportOutput,
+      `Usuário "${res.username}" agora está ${res.blocked ? 'BLOQUEADO' : 'DESBLOQUEADO'}.`
+    );
+    el.adminBlockUsernameInput.value = '';
+    await loadAdmin();
+  } catch (err) {
+    setBoxText(el.adminExportOutput, `Erro: ${err.message || 'Falha ao atualizar usuário.'}`);
+  }
 });
 
 el.btnExportJson?.addEventListener('click', async () => {
@@ -1108,7 +1095,6 @@ el.btnExportCsv?.addEventListener('click', async () => {
 
 el.btnRefreshAdmin?.addEventListener('click', loadAdmin);
 
-// Ollama & Tradutor
 el.btnCheckOllama?.addEventListener('click', checkOllama);
 
 el.ollamaForm?.addEventListener('submit', async (e) => {
@@ -1151,7 +1137,6 @@ el.btnRunTranslate?.addEventListener('click', async () => {
   }
 });
 
-// Ferramentas, Sobre & Suporte
 el.btnRunAutoSetup?.addEventListener('click', async () => {
   el.toolsConsole.textContent = 'Executando auto-instalação e verificação local...';
   try {
@@ -1195,18 +1180,18 @@ el.supportForm?.addEventListener('submit', async (e) => {
   const txt = el.supportInput.value.trim();
   if (!txt) return;
   el.supportInput.value = '';
-  await api.chatSendMessage({ targetUsername: state.user?.username, text: txt });
-  await loadSupportMessages();
+  try {
+    await api.chatSendMessage({ targetUsername: state.user?.username, text: txt });
+    await loadSupportMessages();
+  } catch (err) {
+    showAlert(el.globalFeedback, err.message || 'Erro ao enviar mensagem de suporte.', 'err');
+  }
 });
 
 api.onProfileClosed(async (profileId) => {
   state.runningIds.delete(profileId);
   await loadProfiles();
 });
-
-/* ==========================================================================
-   INICIALIZAÇÃO
-   ========================================================================== */
 
 (async function initApp() {
   runBoot();
@@ -1227,4 +1212,4 @@ api.onProfileClosed(async (profileId) => {
   } catch {
     renderShellState();
   }
-})();
+  })();

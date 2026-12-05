@@ -1,86 +1,151 @@
-const crypto = require('crypto');
 const { URL } = require('url');
 
-const ADMIN_USERNAME = 'harry';
-const ADMIN_PASSWORD_HASH = crypto.createHash('sha256').update('2305').digest('hex');
+const SUPPORTED_PROXY_PROTOCOLS = new Set(['http:', 'https:', 'socks5:', 'socks5h:']);
 
-function isAdminCredentials(username, password) {
-  const cleanUser = String(username || '').trim().toLowerCase();
-  const cleanPass = String(password || '');
-  if (cleanUser !== ADMIN_USERNAME) return false;
-  const passHash = crypto.createHash('sha256').update(cleanPass).digest('hex');
-  return crypto.timingSafeEqual(Buffer.from(passHash, 'hex'), Buffer.from(ADMIN_PASSWORD_HASH, 'hex'));
+/**
+ * A senha administrativa nunca é validada localmente; a autenticação
+ * e o papel 'admin' vêm exclusivamente da API remota autorizada.
+ */
+function isAdminCredentials() {
+  return false;
+}
+
+function normalizeUsername(username) {
+  return String(username ?? '')
+    .replace(/[\u0000-\u001F\u007F]/g, '')
+    .trim()
+    .toLowerCase();
 }
 
 function isAuthenticatedAdminUser(user) {
+  if (!user || typeof user !== 'object') return false;
+  const normalizedName = normalizeUsername(user.username);
   return Boolean(
-    user &&
-    String(user.username || '').trim().toLowerCase() === ADMIN_USERNAME &&
+    normalizedName &&
     user.role === 'admin' &&
     user.adminVerified === true
   );
 }
 
 function assertAdminAccess(storage, appState) {
-  const session = storage.getCurrentSession();
-  const user = appState.getNormalizedUser() || session?.user;
+  const session = typeof storage?.getCurrentSession === 'function' ? storage.getCurrentSession() : null;
+  const cachedUser = typeof appState?.getNormalizedUser === 'function' ? appState.getNormalizedUser() : null;
+  const user = cachedUser || session?.user || null;
+
   if (!session || !isAuthenticatedAdminUser(user)) {
-    throw new Error('Acesso negado: apenas o administrador autorizado pode usar este recurso.');
+    throw new Error('Acesso negado: apenas o administrador autorizado pode executar esta ação.');
   }
+
   return user;
 }
 
 function sanitizeHttpUrl(rawUrl) {
-  const candidate = String(rawUrl || '').trim();
+  const candidate = String(rawUrl ?? '').trim();
   if (!candidate) return '';
-  const withScheme = /^https?:\/\//i.test(candidate)
-    ? candidate
-    : (/^[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/.test(candidate) ? `https://${candidate}` : '');
+
+  const hasScheme = /^https?:\/\//i.test(candidate);
+  const looksLikeDomain = /^[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}(?:[/:?#].*)?$/.test(candidate);
+  const withScheme = hasScheme ? candidate : (looksLikeDomain ? `https://${candidate}` : '');
+
   if (!withScheme) return '';
+
   try {
     const parsed = new URL(withScheme);
     if (parsed.protocol === 'http:' || parsed.protocol === 'https:') {
       return parsed.toString();
     }
-  } catch {}
+  } catch {
+    return '';
+  }
+
   return '';
 }
 
 function sanitizeText(value, maxLen = 240) {
-  return String(value ?? '').replace(/[\u0000-\u001F\u007F]/g, '').trim().slice(0, maxLen);
+  const limit = Number.isFinite(Number(maxLen)) && Number(maxLen) > 0 ? Number(maxLen) : 240;
+  return String(value ?? '')
+    .replace(/[\u0000-\u001F\u007F]/g, '')
+    .trim()
+    .slice(0, limit);
 }
 
 function sanitizeSafeId(rawId) {
-  return String(rawId || '').replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 80);
+  return String(rawId ?? '')
+    .replace(/[^a-zA-Z0-9_-]/g, '')
+    .slice(0, 80);
+}
+
+function isValidPortNumber(portValue) {
+  const num = Number(portValue);
+  return Number.isInteger(num) && num >= 1 && num <= 65535;
 }
 
 function parseProxy(proxyStr) {
-  if (!proxyStr || !String(proxyStr).trim()) return undefined;
-  let input = String(proxyStr).trim();
-  const colonParts = input.split(':');
-  if (!input.includes('@') && colonParts.length === 4 && /^\d+\.\d+\.\d+\.\d+$/.test(colonParts[0])) {
-    const [host, port, user, pass] = colonParts;
-    input = `http://${encodeURIComponent(user)}:${encodeURIComponent(pass)}@${host}:${port}`;
-  } else if (!/^https?:\/\/|^socks5h?:\/\//i.test(input)) {
-    input = `http://${input}`;
+  if (proxyStr === undefined || proxyStr === null) return undefined;
+  const raw = String(proxyStr).trim();
+  if (!raw) return undefined;
+
+  let normalizedInput = raw;
+  const colonSegments = raw.split(':');
+
+  // Suporte ao formato comum ip:porta:usuario:senha
+  if (
+    !raw.includes('@') &&
+    colonSegments.length === 4 &&
+    /^\d{1,3}(?:\.\d{1,3}){3}$/.test(colonSegments[0])
+  ) {
+    const [host, port, user, pass] = colonSegments;
+    if (!isValidPortNumber(port)) {
+      throw new Error('Porta de proxy/VPN inválida.');
+    }
+    normalizedInput = `http://${encodeURIComponent(user)}:${encodeURIComponent(pass)}@${host}:${port}`;
+  } else if (!/^[a-zA-Z0-9+.-]+:\/\//.test(raw)) {
+    normalizedInput = `http://${raw}`;
   }
-  const url = new URL(input);
-  if (!url.hostname) throw new Error('Endereço de proxy/VPN inválido.');
+
+  let parsedUrl;
+  try {
+    parsedUrl = new URL(normalizedInput);
+  } catch {
+    throw new Error('Endereço de proxy/VPN inválido. Use ip:porta ou protocolo://ip:porta.');
+  }
+
+  if (!SUPPORTED_PROXY_PROTOCOLS.has(parsedUrl.protocol.toLowerCase())) {
+    throw new Error(`Protocolo de proxy não suportado: ${parsedUrl.protocol}`);
+  }
+
+  const hostname = String(parsedUrl.hostname || '').trim();
+  if (!hostname) {
+    throw new Error('Host/IP do proxy/VPN não informado.');
+  }
+
+  if (parsedUrl.port && !isValidPortNumber(parsedUrl.port)) {
+    throw new Error('Porta de proxy/VPN fora do intervalo válido (1-65535).');
+  }
+
+  const portSegment = parsedUrl.port ? `:${parsedUrl.port}` : '';
   const proxyConfig = {
-    server: `${url.protocol}//${url.hostname}${url.port ? `:${url.port}` : ''}`
+    server: `${parsedUrl.protocol.toLowerCase()}//${hostname}${portSegment}`
   };
-  if (url.username) proxyConfig.username = decodeURIComponent(url.username);
-  if (url.password) proxyConfig.password = decodeURIComponent(url.password);
+
+  if (parsedUrl.username) {
+    proxyConfig.username = decodeURIComponent(parsedUrl.username);
+  }
+  if (parsedUrl.password) {
+    proxyConfig.password = decodeURIComponent(parsedUrl.password);
+  }
+
   return proxyConfig;
 }
 
 module.exports = {
-  ADMIN_USERNAME,
+  normalizeUsername,
   isAdminCredentials,
   isAuthenticatedAdminUser,
   assertAdminAccess,
   sanitizeHttpUrl,
   sanitizeText,
   sanitizeSafeId,
+  isValidPortNumber,
   parseProxy
 };
